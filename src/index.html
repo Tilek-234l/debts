@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Долги клиентов</title>
+<meta name="claude:search" content="Долговая книга магазина: кто должен, сколько и до какого числа. Здесь записывают долги и оплаты, видят просрочку и каждый день получают список клиентов, которым пора напомнить, с готовым текстом для WhatsApp. Синяя шапка с общей суммой, полоса просрочки, список на сегодня. Также: учёт должников, тетрадь долгов, дебиторка, debt tracker, payment reminders.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Literata:opsz,wght@7..72,500;7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#eceff4);--soft:light-dark(#566070,#a3adbb);
+--line:light-dark(#d9dee6,#2b323d);--field:light-dark(#f3f5f8,#1a1f28);
+--blue:light-dark(#0b4f8a,#8cc1f0);--band:light-dark(#0b4f8a,#0c3558);--on:#fff;
+--red:light-dark(#c1121f,#ff8189);--r1:light-dark(#eeb0b4,#6d2a30);--r2:light-dark(#d9535d,#b23a44);--r3:light-dark(#a50d18,#ff6a74);--ok:light-dark(#8dbbe2,#3f86c4);
+--btn:light-dark(#0b4f8a,#8cc1f0);--btnink:light-dark(#fff,#08213a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.sum{font-family:Literata,Georgia,serif;line-height:1.1;margin:0}
+h1{font-size:22px;font-weight:600}h2{font-size:clamp(24px,4vw,32px);font-weight:600}h3{font-size:20px;font-weight:600}
+p{margin:0}a{color:var(--blue)}
+.wrap{max-width:1080px;margin-inline:auto;padding-inline:max(16px,3vw)}
+.sum,.n{font-variant-numeric:tabular-nums lining-nums}
+.n{white-space:nowrap}
+.muted{color:var(--soft)}.red{color:var(--red)}
+small,.small{font-size:14px}
+
+.top{background:var(--band);color:var(--on)}
+.top .wrap{padding-block:16px 22px;display:grid;gap:16px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:36px}
+.bar claude-share{--claude-color:#fff;--claude-background:transparent}
+.head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 32px}
+.head .sum{font-size:clamp(40px,9vw,68px);font-weight:600;letter-spacing:-.02em}
+.head p{opacity:.92}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+body[data-view=client] .money,body[data-view=setup] .money,body[data-view=client] #aging,body[data-view=setup] #aging{display:none}
+
+button,.btn{font:500 16px/1.2 "Golos Text",system-ui,sans-serif;min-height:44px;padding:10px 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+button:hover,.btn:hover{border-color:var(--blue)}
+.pri{background:var(--btn);border-color:var(--btn);color:var(--btnink)}
+.top .btnw{background:#fff;color:#0b4f8a;border-color:#fff}.top .btno{background:transparent;color:#fff;border-color:#ffffff99}
+.link{border:0;background:none;color:var(--blue);padding-inline:4px}
+.danger{color:var(--red)}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid light-dark(#5aa5e6,#8cc1f0);outline-offset:2px}
+
+#aging .track{display:flex;height:22px;background:var(--field)}
+#aging .track i{display:block}
+#aging ul{list-style:none;margin-block:0;padding-block:10px 4px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 16px}
+#aging li{font-size:14px;color:var(--soft);line-height:1.3}
+#aging li b{display:block;font-weight:600;font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums}
+#aging li i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+@media(max-width:560px){#aging ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:2}
+nav .wrap{display:flex;gap:4px}
+nav a{padding:12px;min-height:48px;color:var(--soft);text-decoration:none;font-weight:500;border-bottom:3px solid transparent}
+nav a:first-child{margin-left:-12px}
+nav a[aria-current]{color:var(--ink);border-color:var(--red)}
+main{padding-block:24px 72px}
+section>h2{margin-bottom:6px}
+section>h2+p{margin-bottom:18px}
+
+.q{border-top:1px solid var(--line);padding-block:18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 20px}
+.q:last-child{border-bottom:1px solid var(--line)}
+.q .name{font-size:19px;font-weight:600;color:var(--ink);text-decoration:none}.q .name:hover{text-decoration:underline}
+.q .sum{font-size:24px;font-weight:600;text-align:right}
+.q .why{grid-column:1/-1}
+.q .acts,.q .ask{grid-column:1/-1;margin-top:10px}
+.ask{background:var(--field);border-radius:8px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ask span{flex:1 1 220px}
+.plan{margin-top:40px}.plan h3{margin-bottom:8px}
+
+.rows{list-style:none;margin:0;padding:0}
+.rows>li{border-top:1px solid var(--line)}.rows>li:last-child{border-bottom:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 16px;align-items:center;padding:12px 0;min-height:56px;color:inherit;text-decoration:none;width:100%;border:0;background:none;text-align:left;font-weight:400;border-radius:0}
+.row:hover b:first-child{text-decoration:underline}
+.row b{font-weight:600}.row .n{text-align:right;font-weight:600}
+.row small{display:block;color:var(--soft)}.row small.red{color:var(--red)}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;margin-block:14px 16px}
+@media(max-width:620px){.tools{grid-template-columns:1fr 1fr}.tools input{grid-column:1/-1}}
+
+label{display:block;font-weight:500;font-size:15px}
+input,select,textarea{font:16px/1.4 "Golos Text",system-ui,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:9px 12px;width:100%;margin-top:4px}
+textarea{resize:vertical;min-height:120px}
+input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--blue)}
+.check{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:400}
+.tools input,.tools select{margin:0}
+.hint{font-size:14px;color:var(--soft);margin-top:4px;min-height:21px}
+form{display:grid;gap:14px}
+.two{align-items:end;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;align-items:end}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{padding:8px 12px;font-size:15px}
+.foot{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}.foot .danger{margin-left:auto}
+
+dialog{border:0;border-radius:14px;background:var(--bg);color:var(--ink);padding:22px;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+dialog::backdrop{background:#08121ccc}
+dialog h3{margin-bottom:14px}
+@media(max-width:600px){dialog{margin:auto 0 0;width:100%;max-width:100%;border-radius:16px 16px 0 0;padding:20px 16px 28px}}
+
+.card{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 32px;margin-block:8px 18px}
+.card .sum{font-size:clamp(34px,7vw,48px);font-weight:600}
+.cols{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:36px;margin-top:28px}
+.cols h3{margin-bottom:10px}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+.note{background:var(--field);border-radius:8px;padding:10px 14px;margin-bottom:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+
+.empty{padding-block:20px 8px;display:grid;gap:14px;max-width:60ch}
+#v-setup{display:grid;gap:44px}#v-setup form{max-width:720px}
+#v-setup h2{font-size:24px;margin:0}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+#toast{position:fixed;inset:auto 0 18px;margin-inline:auto;width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 10px 8px 16px;display:flex;gap:12px;align-items:center;z-index:9;border:0;overflow:visible}
+#toast:not(:popover-open){display:none}
+#toast button{background:none;border:0;color:inherit;text-decoration:underline;padding:6px 8px}
+#state{padding:12px 16px;background:var(--field);text-align:center}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body data-view="today">
+<header class="top"><div class="wrap">
+  <div class="bar"><h1>Долги клиентов</h1><claude-share></claude-share></div>
+  <div class="head">
+    <div class="money"><p>Вам должны</p><div class="sum" id="total">0</div><p id="sub">&nbsp;</p></div>
+    <div class="acts"><button class="btnw" data-a="debt">Записать долг</button><button class="btno" data-a="pay">Записать оплату</button></div>
+  </div>
+</div></header>
+<p id="state" role="status">Загружаю записи…</p>
+<div id="aging" hidden></div>
+<nav aria-label="Разделы"><div class="wrap"><a href="#today">Сегодня</a><a href="#clients">Клиенты</a><a href="#setup-page">Настройка</a></div></nav>
+<main class="wrap">
+  <section id="v-today"></section>
+  <section id="v-clients" hidden>
+    <h2>Клиенты</h2>
+    <div class="tools">
+      <input id="find" type="search" placeholder="Имя, телефон или товар" aria-label="Поиск">
+      <select id="filter" aria-label="Кого показать"><option value="owe">Должны</option><option value="over">С просрочкой</option><option value="zero">Без долга</option><option value="all">Все</option></select>
+      <select id="sort" aria-label="Порядок"><option value="late">По просрочке</option><option value="sum">По сумме</option><option value="name">По имени</option></select>
+    </div>
+    <ul class="rows" id="clist"></ul>
+    <p style="margin-top:16px"><button data-a="client">Добавить клиента без долга</button></p>
+  </section>
+  <section id="v-client" hidden></section>
+  <section id="v-setup" hidden>
+    <form id="sform">
+      <h2>Когда напоминать</h2>
+      <div class="three">
+        <label>За сколько дней до срока<input id="s-before" inputmode="numeric"></label>
+        <label>Повтор при просрочке, дней<input id="s-repeat" inputmode="numeric"></label>
+        <label>Строгий текст после, дней<input id="s-hard" inputmode="numeric"></label>
+        <label>Обычный срок оплаты, дней<input id="s-term" inputmode="numeric"></label>
+      </div>
+      <h2 style="margin-top:20px">Что писать клиенту</h2>
+      <div class="two">
+        <label>Подпись в сообщении<input id="s-shop" placeholder="Название магазина"></label>
+        <label>Реквизиты для оплаты<input id="s-req" placeholder="Например, номер кошелька"></label>
+        <label>Валюта<input id="s-cur"></label>
+        <label>Код страны для номеров<input id="s-cc" inputmode="numeric"></label>
+      </div>
+      <p class="small muted">В текст подставляются {имя}, {сумма}, {долг}, {срок}, {дней}, {товар}, {реквизиты}, {магазин}. Если подставить нечего, строка пропускается.</p>
+      <label>До срока<textarea id="s-soon" rows="7"></textarea></label>
+      <label>В день оплаты<textarea id="s-today" rows="8"></textarea></label>
+      <label>Просрочка<textarea id="s-over" rows="8"></textarea></label>
+      <label>Долгая просрочка<textarea id="s-strict" rows="8"></textarea></label>
+      <div class="foot"><button class="pri">Сохранить настройку</button><button type="button" class="link" data-a="reset">Вернуть исходные тексты</button></div>
+    </form>
+    <form id="iform">
+      <h2>Перенести долги из Excel</h2>
+      <p>Скопируйте в таблице столбцы в таком порядке: имя, телефон, сумма, срок оплаты, за что. Вставьте их сюда или выберите файл CSV.</p>
+      <label>Строки из таблицы<textarea id="i-text" rows="6" placeholder="Азамат&#9;0555 010 203&#9;12500&#9;25.12.2026&#9;колодки, фильтр"></textarea></label>
+      <label>Файл CSV<input id="i-file" type="file" accept=".csv,.txt,.tsv"></label>
+      <div id="i-prev"></div>
+      <div class="foot"><button class="pri" id="i-go" disabled>Перенести</button></div>
+    </form>
+    <div id="exp" hidden>
+      <h2>Копия для Excel</h2>
+      <p style="margin-block:8px 14px">Сохраняйте копию раз в неделю. Файл с долгами можно загрузить обратно через перенос.</p>
+      <div class="acts"><button data-a="csv-open">Скачать долги</button><button data-a="csv-all">Скачать все операции</button></div>
+    </div>
+  </section>
+</main>
+<datalist id="names"></datalist>
+<dialog id="dlg"></dialog>
+<div id="toast" popover="manual" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const r2=x=>Math.round(x*100)/100;
+
+/* ---------- даты и числа ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const num=s=>{const[y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
+const diff=(a,b)=>num(a)-num(b);
+const add=(s,n)=>new Date((num(s)+n)*864e5).toISOString().slice(0,10);
+const isDate=s=>/^\d{4}-\d\d-\d\d$/.test(s||'')&&add(s,0)===s;
+const dmy=s=>s.split('-').reverse().join('.');
+const dm=s=>s.slice(0,4)===today().slice(0,4)?dmy(s).slice(0,5):dmy(s);
+const plural=(n,a)=>{const x=Math.abs(n)%100,y=x%10;return x>10&&x<20?a[2]:y===1?a[0]:y>1&&y<5?a[1]:a[2]};
+const days=n=>n+' '+plural(n,['день','дня','дней']);
+const people=n=>n+' '+plural(n,['клиент','клиента','клиентов']);
+const nf=[0,2].map(n=>new Intl.NumberFormat('ru-RU',{minimumFractionDigits:n,maximumFractionDigits:n}));
+const money=x=>nf[Number.isInteger(x)?0:1].format(x)+'\u00a0'+S.cur;
+function amount(s){
+  s=String(s??'').replace(/[\s\u00a0\u202f']/g,'').replace(/[^\d.,-]+$/,'');
+  if(/^\d{1,3}([.,]\d{3})+$/.test(s))s=s.replace(/[.,]/g,'');
+  else if(/^\d{1,3}(,\d{3})+\.\d{1,2}$/.test(s))s=s.replace(/,/g,'');
+  else if(/^\d{1,3}(\.\d{3})+,\d{1,2}$/.test(s))s=s.replace(/\./g,'').replace(',','.');
+  else s=s.replace(',','.');
+  return /^\d+(\.\d+)?$/.test(s)?r2(+s):NaN;
+}
+function parseDate(s){
+  s=String(s||'').trim();
+  if(isDate(s.slice(0,10)))return s.slice(0,10);
+  const m=s.match(/^(\d{1,2})[.\/-](\d{1,2})(?:[.\/-](\d{4}|\d{2}))?$/);
+  if(!m)return'';
+  const y=m[3]?(m[3].length===2?'20'+m[3]:m[3]):today().slice(0,4),d=y+'-'+pad(m[2])+'-'+pad(m[1]);
+  return isDate(d)?d:'';
+}
+/* номер в международном виде без «+»; пусто, если номер непонятен */
+function tel(p){
+  if(/\de\+?\d/i.test(p||''))return'';
+  let d=String(p||'').replace(/\D/g,'');const cc=S.cc;
+  if(!/^\s*\+/.test(p||'')){
+    if(d.startsWith('00'))d=d.slice(2);
+    else if(d.length===11&&d[0]==='8')d='7'+d.slice(1);
+    else if(d[0]==='0')d=cc+d.slice(1);
+    else if(d.length===9||(d.length===10&&cc==='7'))d=cc+d;
+    else if(d.length===10)d='';
+  }
+  return d.length>=10&&d.length<=15?d:'';
+}
+
+/* ---------- настройка ---------- */
+const DEF={before:2,repeat:3,hard:30,term:14,shop:'',req:'',cur:'сом',cc:'996',
+soon:'Здравствуйте, {имя}!\nНапоминаю, что {срок} срок оплаты: {сумма}.\nТовар: {товар}\nОплатить можно сюда: {реквизиты}\n{магазин}',
+today:'Здравствуйте, {имя}!\nСегодня срок оплаты: {сумма}.\nТовар: {товар}\nОплатить можно сюда: {реквизиты}\nЕсли уже оплатили, напишите, я отмечу.\n{магазин}',
+over:'Здравствуйте, {имя}!\nСрок оплаты был {срок}, просрочка {дней}. К оплате {сумма}.\nТовар: {товар}\nОплатить можно сюда: {реквизиты}\nКогда сможете оплатить?\n{магазин}',
+strict:'{имя}, здравствуйте.\nОплата просрочена на {дней}, к оплате {сумма}.\nПрошу сегодня оплатить или назвать точную дату.\nОплатить можно сюда: {реквизиты}\n{магазин}'};
+const NUMS=['before','repeat','hard','term'],TPL={soon:'До срока',today:'В день оплаты',over:'Просрочка',strict:'Долгая просрочка'};
+let S={...DEF},C=[],db=null,dl=null,loaded=false,cur=null,sDirty=false,restore=null;
+
+/* ---------- расчёт по клиенту: оплаты гасят самые ранние долги ---------- */
+function calc(c,t=today()){
+  const ops=Object.entries(c.ops||{}).filter(([,o])=>o&&(o.t==='d'||o.t==='p')).map(([id,o])=>{
+    const d=isDate(o.d)?o.d:t;return{id,t:o.t,a:+o.a||0,d,due:isDate(o.due)?o.due:d,w:o.w||'',at:+o.at||0}});
+  const debts=ops.filter(o=>o.t==='d').sort((a,b)=>a.due.localeCompare(b.due)||a.d.localeCompare(b.d)||a.at-b.at);
+  const paid=r2(ops.reduce((s,o)=>s+(o.t==='p'?o.a:0),0));
+  let left=paid;
+  for(const d of debts){const k=Math.min(d.a,left);d.rem=r2(d.a-k);left=r2(left-k)}
+  const bal=r2(debts.reduce((s,d)=>s+d.a,0)-paid),open=debts.filter(d=>d.rem>0);
+  const rem=Object.entries(c.rem||{}).filter(([,r])=>r&&isDate(r.d)).map(([id,r])=>({id,...r})).sort((a,b)=>b.d.localeCompare(a.d)||b.at-a.at);
+  const k={ops,debts,open,bal,rem,over:r2(open.filter(d=>d.due<t).reduce((s,d)=>s+d.rem,0)),stage:'',need:false,plan:'',late:0};
+  if(!open.length)return k;
+  const due=open[0].due,pr=isDate(c.promise)&&c.promise>=due?c.promise:'';
+  const eff=pr||due,left_=diff(eff,t),before=pr?0:S.before,lr=rem[0]?.d||'';
+  k.pr=pr;k.eff=eff;k.late=Math.max(0,diff(t,due));
+  const now=open.filter(d=>d.due<=eff);
+  k.now=r2(now.reduce((s,d)=>s+d.rem,0));
+  k.what=[...new Set(now.map(d=>d.w.trim()).filter(Boolean))].join(', ');
+  if(left_<0){k.stage='over';k.need=!lr||lr<eff||diff(t,lr)>=S.repeat;k.plan=k.need?t:add(lr,S.repeat)}
+  else if(left_===0){k.stage='today';k.need=lr<t;k.plan=k.need?t:add(t,S.repeat)}
+  else if(left_<=before){k.stage='soon';k.need=lr<add(eff,-before);k.plan=k.need?t:eff}
+  else k.plan=add(eff,-before);
+  if(c.mute){k.need=false;k.plan=''}
+  return k;
+}
+function why(k,t=today()){
+  if(!k.open.length)return k.bal<0?'аванс '+money(-k.bal):'долга нет';
+  if(k.pr){
+    if(k.pr<t)return'обещание на '+dm(k.pr)+' не выполнено'+(k.late?', просрочка '+days(k.late):'');
+    return(k.pr===t?'обещание заплатить сегодня':'обещание заплатить '+dm(k.pr));
+  }
+  const n=diff(k.eff,t);
+  return n<0?'просрочка '+days(-n)+', срок был '+dm(k.eff):n===0?'срок сегодня':n===1?'срок завтра':'срок '+dm(k.eff)+', через '+days(n);
+}
+const tplOf=k=>k.stage==='over'?(k.late>=S.hard?'strict':'over'):k.stage||(k.late?'over':'soon');
+function text(c,k,key){
+  const v={'имя':c.name,'сумма':money(k.now||0),'долг':money(Math.max(0,k.bal)),'срок':k.open[0]?dmy(k.pr&&!k.late?k.pr:k.open[0].due):'','дней':days(k.late),'товар':k.what||'','реквизиты':S.req,'магазин':S.shop};
+  return S[key].split('\n').filter(l=>![...l.matchAll(/\{([^}]+)\}/g)].some(m=>m[1] in v&&!v[m[1]])).join('\n').replace(/\{([^}]+)\}/g,(m,x)=>x in v?v[x]:m).trim();
+}
+function statement(c,k){
+  const ops=[...k.ops].sort((a,b)=>a.d.localeCompare(b.d)||a.at-b.at);
+  return['Сверка на '+dmy(today())+': '+c.name,'',...ops.map(o=>dmy(o.d)+(o.t==='d'?' товар'+(o.w?' ('+o.w+')':'')+': ':' оплата'+(o.w?' ('+o.w+')':'')+': −')+money(o.a)),'',k.bal<0?'Аванс: '+money(-k.bal):'Остаток долга: '+money(k.bal),S.shop].join('\n').trim();
+}
+const wa=(c,t)=>'https://wa.me/'+tel(c.phone)+'?text='+encodeURIComponent(t);
+const by=id=>C.find(c=>c.id===id);
+const norm=s=>String(s||'').trim().replace(/\s+/g,' ').toLowerCase();
+const byName=n=>C.find(c=>norm(c.name)===norm(n));
+
+/* ---------- отметка «открыт WhatsApp, ждём ответа, ушло ли» ---------- */
+const pend={get all(){try{return JSON.parse(localStorage.getItem('dk-pend')||'{}')}catch{return this.m||{}}},
+  set(id,on){const a=this.all;if(on)a[id]=today();else delete a[id];this.m=a;try{localStorage.setItem('dk-pend',JSON.stringify(a))}catch{}},
+  has(id){return this.all[id]===today()}};
+
+/* ---------- запись ---------- */
+const ERR={quota_exceeded:'Место в базе закончилось. Скачайте копию и удалите старых клиентов.',invalid_argument:'Не сохранилось: нет права на запись.',resource_exhausted:'Слишком много записей подряд. Подождите минуту и повторите.'};
+let tt;
+function toast(msg,undo){
+  const t=$('#toast');t.textContent='';const s=document.createElement('span');s.textContent=msg;t.append(s);
+  if(undo){const b=document.createElement('button');b.textContent='Отменить';b.onclick=()=>{hide();run(undo)};t.append(b)}
+  const hide=()=>{try{t.hidePopover()}catch{}};
+  try{hide();t.showPopover()}catch{}
+  clearTimeout(tt);tt=setTimeout(hide,undo?9000:4500);
+}
+async function run(fn,btn){
+  if(!db){toast('База недоступна. Войдите в Claude и откройте страницу снова.');return false}
+  if(!loaded){toast('Записи ещё загружаются. Повторите через несколько секунд.');return false}
+  if(btn)btn.disabled=true;
+  try{await fn();return true}
+  catch(e){console.error(e);toast(ERR[e?.code]||'Не сохранилось. Проверьте интернет и повторите.');return false}
+  finally{if(btn)btn.disabled=false}
+}
+const ref=id=>db.doc('clients/'+id);
+const bare=({id,...c})=>JSON.parse(JSON.stringify(c));
+async function mark(id,ch){
+  const r=uid();
+  if(await run(()=>ref(id).update({rem:{[r]:{d:today(),ch,at:Date.now()}}}))){pend.set(id,false);draw();toast('Напоминание отмечено',()=>ref(id).update({rem:{[r]:null}}))}
+}
+
+/* ---------- экраны ---------- */
+const btnW=(c,t,cls='pri',label='Напомнить в WhatsApp')=>tel(c.phone)?`<a class="btn ${cls}" data-a="wa" data-id="${esc(c.id)}" href="${esc(wa(c,t))}" target="_blank" rel="noopener">${label}</a>`:`<button data-a="client" data-id="${esc(c.id)}">${c.phone?'Исправить номер':'Добавить номер'}</button>`;
+const ask=c=>`<div class="ask"><span>Сообщение в WhatsApp ушло?</span><button class="pri" data-a="sent" data-id="${esc(c.id)}">Да, отметить</button><button data-a="unsent" data-id="${esc(c.id)}">Нет</button></div>`;
+
+function draw(){
+  const t=today(),L=C.map(c=>({c,k:calc(c,t)}));
+  const owe=L.filter(x=>x.k.bal>0),tot=r2(owe.reduce((s,x)=>s+x.k.bal,0)),over=r2(L.reduce((s,x)=>s+x.k.over,0));
+  $('#total').textContent=money(tot);
+  $('#sub').textContent=!loaded?'\u00a0':owe.length?people(owe.length)+(over?', просрочено '+money(over):', просрочки нет'):'Долгов нет';
+  const A=[['В срок',0,'--ok'],['До 7 дней',0,'--r1'],['8–30 дней',0,'--r2'],['Больше 30 дней',0,'--r3']];
+  for(const x of L)for(const d of x.k.open){const n=diff(t,d.due);A[n<=0?0:n<=7?1:n<=30?2:3][1]+=d.rem}
+  const S1=A.reduce((s,a)=>s+a[1],0);
+  $('#aging').hidden=!S1;
+  if(S1)$('#aging').innerHTML='<div class="track" aria-hidden="true">'+A.map(a=>`<i style="width:${a[1]/S1*100}%;background:var(${a[2]})"></i>`).join('')+'</div><ul class="wrap">'+A.map((a,i)=>`<li><b>${esc(money(r2(a[1])))}</b><i style="background:var(${a[2]})"></i>${i===1?'Просрочка до 7 дней':a[0]}</li>`).join('')+'</ul>';
+  $('#names').innerHTML=C.map(c=>`<option value="${esc(c.name)}">`).join('');
+  drawToday(L,t);drawList(L);drawClient();
+}
+
+function drawToday(L,t){
+  const el=$('#v-today');
+  if(!loaded){el.innerHTML='';return}
+  if(!C.length){el.innerHTML=`<div class="empty"><h2>Записей пока нет</h2><p>Запишите, кто взял товар в долг, на какую сумму и до какого числа. Когда подойдёт срок, клиент появится здесь с готовым сообщением для WhatsApp.</p><div class="acts"><button class="pri" data-a="debt">Записать первый долг</button><a class="btn" href="#setup-page" data-a="to-import">Перенести из Excel</a></div></div>`;return}
+  const Q=L.filter(x=>x.k.need||(pend.has(x.c.id)&&x.k.open.length)).sort((a,b)=>b.k.late-a.k.late||a.k.eff.localeCompare(b.k.eff)||b.k.now-a.k.now);
+  const P=L.filter(x=>x.k.plan&&!x.k.need&&x.k.open.length).sort((a,b)=>a.k.plan.localeCompare(b.k.plan)).slice(0,12);
+  el.innerHTML=(Q.length?`<h2>Напомнить сегодня: ${Q.length}</h2><p class="muted">К оплате ${esc(money(r2(Q.reduce((s,x)=>s+x.k.now,0))))}</p>`:`<h2>На сегодня напоминаний нет</h2><p class="muted">${P.length?'Следующее '+dm(P[0].k.plan)+'.':'Открытых долгов с напоминанием нет.'}</p>`)
+  +Q.map(({c,k})=>`<article class="q"><a class="name" href="#c-${esc(c.id)}">${esc(c.name)}</a><div class="sum n">${esc(money(k.now))}</div>
+  <p class="why"><span class="${k.stage==='over'?'red':''}">${esc(why(k,t))}</span>${k.what?`<br><span class="muted">${esc(k.what)}</span>`:''}${k.rem[0]?`<br><span class="muted small">Прошлое напоминание ${dm(k.rem[0].d)}</span>`:''}</p>
+  ${pend.has(c.id)?ask(c):`<div class="acts">${btnW(c,text(c,k,tplOf(k)))}<button data-a="msg" data-id="${esc(c.id)}">Текст</button><button data-a="pay" data-id="${esc(c.id)}">Оплата</button><button data-a="promise" data-id="${esc(c.id)}">Обещание</button></div>`}</article>`).join('')
+  +(P.length?`<div class="plan"><h3>Дальше по плану</h3><ul class="rows">${P.map(({c,k})=>`<li><a class="row" href="#c-${esc(c.id)}"><span><b>${esc(c.name)}</b><small>напомнить ${dm(k.plan)}; ${esc(why(k,t))}</small></span><span class="n">${esc(money(k.now))}</span></a></li>`).join('')}</ul></div>`:'');
+}
+
+function drawList(L){
+  const q=norm($('#find').value),qd=q.replace(/\D/g,''),f=$('#filter').value,s=$('#sort').value;
+  let R=L.filter(({c,k})=>q?norm(c.name).includes(q)||(qd.length>2&&(String(c.phone||'').replace(/\D/g,'').includes(qd)||tel(c.phone).includes(qd.replace(/^0/,''))))||norm(c.note).includes(q)||k.ops.some(o=>norm(o.w).includes(q)):f==='all'||(f==='owe'?k.bal>0:f==='over'?k.over>0:k.bal<=0));
+  R.sort((a,b)=>(s==='sum'?b.k.bal-a.k.bal:s==='late'?b.k.late-a.k.late||b.k.bal-a.k.bal:0)||a.c.name.localeCompare(b.c.name,'ru'));
+  $('#clist').innerHTML=R.map(({c,k})=>`<li><a class="row" href="#c-${esc(c.id)}"><span><b>${esc(c.name)}</b><small class="${k.stage==='over'?'red':''}">${esc(why(k))}${c.mute?', без напоминаний':''}</small></span><span class="n">${esc(money(k.bal))}</span></a></li>`).join('')||`<li><p class="muted" style="padding-block:16px">${q?'Никого не нашлось.':loaded?'В этом списке пусто.':''}</p></li>`;
+}
+
+function drawClient(){
+  const el=$('#v-client');if(document.body.dataset.view!=='client')return;
+  const c=by(cur);
+  if(!c){el.innerHTML=loaded?'<p>Такого клиента нет. <a href="#clients">Все клиенты</a></p>':'';return}
+  const k=calc(c),id=esc(c.id),n=tel(c.phone),ops=[...k.ops].sort((a,b)=>b.d.localeCompare(a.d)||b.at-a.at),t=today();
+  el.innerHTML=`<p><a href="#clients">Все клиенты</a></p>
+  <div class="card"><div><h2>${esc(c.name)}</h2><p>${c.phone?(n?`<a href="tel:+${n}">+${n}</a>`:`<span class="red">${esc(c.phone)}: номер не распознан</span>`):'<span class="muted">Телефон не указан</span>'}</p><p class="${k.stage==='over'?'red':'muted'}">${esc(why(k))}${c.mute?', напоминания выключены':''}</p></div>
+  <div><div class="sum">${esc(money(Math.abs(k.bal)))}</div><p class="muted">${k.bal<0?'аванс клиента':'долг'}${c.limit?', лимит '+esc(money(c.limit)):''}</p></div></div>
+  ${c.note?`<p class="note">${esc(c.note)}</p>`:''}
+  ${pend.has(c.id)?ask(c)+'<br>':''}
+  <div class="acts">${k.open.length?`<button class="pri" data-a="msg" data-id="${id}">Напомнить</button>`:''}<button data-a="debt" data-id="${id}">Записать долг</button><button data-a="pay" data-id="${id}">Записать оплату</button>${k.open.length?`<button data-a="promise" data-id="${id}">Обещание</button>`:''}${ops.length?`<button data-a="stmt" data-id="${id}">Сверка</button>`:''}<button data-a="client" data-id="${id}">Изменить</button></div>
+  <div class="cols"><div><h3>Операции</h3>${ops.length?`<ul class="rows">${ops.map(o=>{const d=k.debts.find(x=>x.id===o.id);const late=d&&d.rem>0&&d.due<t;
+    return`<li><button class="row" data-a="${o.t==='d'?'debt':'pay'}" data-id="${id}" data-op="${esc(o.id)}"><span><b>${esc(o.t==='d'?(o.w||'Товар в долг'):'Оплата')}</b><small class="${late?'red':''}">${dm(o.d)}${o.t==='p'?(o.w?', '+esc(o.w):''):d.rem===0?', оплачено':', срок '+dm(o.due)+(d.rem<o.a?', осталось '+esc(money(d.rem)):'')}</small></span><span class="n">${o.t==='d'?'':'−'}${esc(money(o.a))}</span></button></li>`}).join('')}</ul>`:'<p class="muted">Пока ничего не записано.</p>'}</div>
+  <div><h3>Напоминания</h3>${k.rem.length?`<ul class="rows">${k.rem.slice(0,20).map(r=>`<li><div class="row"><span>${dmy(r.d)}</span><span class="muted">${esc({wa:'WhatsApp',copy:'другим способом',call:'звонок'}[r.ch]||'')}</span></div></li>`).join('')}</ul>`:'<p class="muted">Ещё не напоминали.</p>'}${k.plan&&!k.need?`<p class="small muted" style="margin-top:10px">Следующее ${dm(k.plan)}</p>`:''}</div></div>`;
+}
+
+/* ---------- окна ---------- */
+const dlg=$('#dlg');let D=null;
+const val=i=>$('#'+i)?.value.trim()??'';
+const foot=(label,del)=>`<div class="foot"><button class="pri" id="f-ok">${label}</button><button type="button" data-a="close">Отмена</button>${del?`<button type="button" class="link danger" data-a="${del}">Удалить</button>`:''}</div>`;
+const who=(c,o)=>c?'':`<div><label for="f-who">Клиент</label><input id="f-who" list="names" autocomplete="off" required><p class="hint" id="h-who"></p></div>${o?'<div id="newtel" hidden><label for="f-tel">Телефон нового клиента</label><input id="f-tel" inputmode="tel" autocomplete="off"><p class="hint" id="h-tel"></p></div>':''}`;
+const sumF=v=>`<div><label for="f-sum">Сумма, ${esc(S.cur)}</label><input id="f-sum" inputmode="decimal" autocomplete="off" required value="${v??''}"><p class="hint" id="h-sum"></p></div>`;
+
+const FORMS={
+  debt(c,o){return`<h3>${o?'Долг':'Записать долг'}${c?': '+esc(c.name):''}</h3><form>${who(c,1)}${sumF(o?.a)}
+    <label>За что<input id="f-what" autocomplete="off" placeholder="Колодки, фильтр" value="${esc(o?.w)}"></label>
+    <div class="two"><label>Дата<input id="f-date" type="date" required value="${o?.d||today()}"></label><label>Оплатить до<input id="f-due" type="date" required value="${o?.due||add(today(),S.term)}"></label></div>
+    <div class="chips">${[7,14,30].map(n=>`<button type="button" data-a="plus" data-n="${n}">${days(n)}</button>`).join('')}</div>${foot('Сохранить',o&&'delop')}</form>`},
+  pay(c,o){return`<h3>${o?'Оплата':'Записать оплату'}${c?': '+esc(c.name):''}</h3><form>${who(c)}${sumF(o?.a)}
+    <div class="chips" id="full" ${c&&calc(c).bal>0&&!o?'':'hidden'}><button type="button" data-a="full">Весь долг</button></div>
+    <div class="two"><label>Дата<input id="f-date" type="date" required value="${o?.d||today()}"></label><label>Как оплачено<input id="f-what" autocomplete="off" placeholder="Наличные, перевод" value="${esc(o?.w)}"></label></div>${foot('Сохранить',o&&'delop')}</form>`},
+  promise(c){return`<h3>Обещание: ${esc(c.name)}</h3><form><label>Когда обещали заплатить<input id="f-date" type="date" required min="${today()}" value="${c.promise>=today()?c.promise:add(today(),3)}"></label><p class="small muted">До этого дня напоминаний не будет.</p>${foot('Сохранить',c.promise&&'delpromise')}</form>`},
+  client(c){return`<h3>${c?'Клиент':'Новый клиент'}</h3><form><label>Имя<input id="f-name" required autocomplete="off" value="${esc(c?.name)}"></label>
+    <div><label for="f-tel">Телефон</label><input id="f-tel" inputmode="tel" autocomplete="off" value="${esc(c?.phone)}"><p class="hint" id="h-tel"></p></div>
+    <label>Лимит долга, ${esc(S.cur)}<input id="f-limit" inputmode="decimal" autocomplete="off" placeholder="Без лимита" value="${esc(c?.limit||'')}"></label>
+    <label>Заметка<textarea id="f-note" rows="3" style="min-height:80px" placeholder="Машина, адрес, договорённости">${esc(c?.note)}</textarea></label>
+    <label class="check"><input id="f-mute" type="checkbox" ${c?.mute?'checked':''}>Не напоминать этому клиенту</label>${foot('Сохранить',c&&'delclient')}</form>`},
+  msg(c){const k=calc(c),key=tplOf(k);return`<h3>Напоминание: ${esc(c.name)}</h3><form><label>Текст<select id="f-tpl">${Object.entries(TPL).map(([i,n])=>`<option value="${i}" ${i===key?'selected':''}>${n}</option>`).join('')}</select></label>
+    <textarea id="f-text" rows="9" aria-label="Сообщение">${esc(text(c,k,key))}</textarea>
+    <div class="foot">${btnW(c,text(c,k,key),'pri','Открыть WhatsApp')}<button type="button" data-a="copy">Скопировать</button><button type="button" data-a="called">Уже напомнили</button><button type="button" class="link" data-a="close">Закрыть</button></div></form>`},
+  stmt(c){const s=statement(c,calc(c));return`<h3>Сверка: ${esc(c.name)}</h3><form><textarea id="f-text" rows="12" aria-label="Сверка">${esc(s)}</textarea>
+    <div class="foot">${tel(c.phone)?`<a class="btn pri" id="f-wa" href="${esc(wa(c,s))}" target="_blank" rel="noopener">Открыть WhatsApp</a>`:''}<button type="button" data-a="copy">Скопировать</button><button type="button" class="link" data-a="close">Закрыть</button></div></form>`}
+};
+function openDlg(kind,id,op){
+  if(!loaded){toast(db?'Записи ещё загружаются.':'База недоступна. Войдите в Claude и откройте страницу снова.');return}
+  const c=id?by(id):null,o=op?c?.ops?.[op]:null;
+  if(id&&!c||op&&!o)return;
+  D={kind,id,op};dlg.innerHTML=FORMS[kind](c,o);
+  if(!dlg.open)dlg.showModal();
+  hints();
+  if(!['msg','stmt','promise'].includes(kind)&&!op)dlg.querySelector('input')?.focus();
+}
+const closeDlg=()=>dlg.open&&dlg.close();
+dlg.addEventListener('close',()=>{D=null;dlg.innerHTML=''});
+dlg.addEventListener('click',e=>{if(e.target===dlg){const r=dlg.getBoundingClientRect();if((e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)&&['msg','stmt'].includes(D?.kind))closeDlg()}});
+
+function hints(){
+  if(!D)return;
+  const c=D.id?by(D.id):byName(val('f-who')),k=c&&calc(c);
+  if($('#h-who')){$('#h-who').textContent=c?(k.bal>0?'Сейчас долг '+money(k.bal):why(k)):val('f-who')?(D.kind==='debt'?'Новый клиент':'Такого клиента нет'):'';
+    if($('#newtel'))$('#newtel').hidden=!!c||!val('f-who');
+    if($('#full'))$('#full').hidden=!(k&&k.bal>0)}
+  if($('#h-sum')){const a=amount(val('f-sum'));let h=val('f-sum')?(a>0?money(a):'Введите сумму цифрами'):'';
+    if(a>0&&D.kind==='debt'&&c?.limit&&!D.op&&k.bal+a>c.limit)h+=', будет выше лимита '+money(c.limit);
+    if(a>0&&D.kind==='pay'&&k&&!D.op)h+=a>k.bal?', аванс '+money(r2(a-Math.max(0,k.bal))):', останется '+money(r2(k.bal-a));
+    $('#h-sum').textContent=h}
+  if($('#h-tel')){const p=val('f-tel'),n=tel(p);$('#h-tel').textContent=p?(n?'WhatsApp: +'+n:'Укажите номер с кодом страны'):''}
+}
+dlg.addEventListener('input',e=>{
+  hints();const c=D?.id&&by(D.id);if(!c)return;
+  if(e.target.id==='f-tpl')$('#f-text').value=text(c,calc(c),e.target.value);
+  if(/f-(tpl|text)/.test(e.target.id)){const a=dlg.querySelector('a.btn');if(a)a.href=wa(c,$('#f-text').value)}
+});
+dlg.addEventListener('submit',async e=>{
+  e.preventDefault();if(!D)return;
+  const{kind,id,op}=D,b=$('#f-ok');if(!b)return;let ok;
+  if(kind==='debt'||kind==='pay'){
+    const a=amount(val('f-sum'));if(!(a>0)){$('#f-sum').focus();return hints()}
+    const d=val('f-date'),name=val('f-who').replace(/\s+/g,' ');let c=id?by(id):byName(name);
+    if(!isDate(d))return;
+    if(!c&&(kind==='pay'||!name)){$('#f-who').focus();return hints()}
+    const o={t:kind==='debt'?'d':'p',a,d,w:val('f-what'),at:op?c.ops[op].at||Date.now():Date.now()};
+    if(kind==='debt'){o.due=val('f-due');if(!isDate(o.due))return;if(o.due<d){toast('Срок оплаты раньше даты долга');return}}
+    const oid=op||uid(),old=op&&JSON.parse(JSON.stringify(c.ops[op]));
+    if(c){const cid=c.id,p=c.promise||null,patch={ops:{[oid]:o}};
+      if(kind==='pay'&&p&&calc({...c,ops:{...c.ops,[oid]:o}}).bal<=0)patch.promise=null;
+      ok=await run(()=>ref(cid).update(patch),b);
+      if(ok){if(kind==='pay')pend.set(cid,false);closeDlg();draw();toast(kind==='debt'?'Долг сохранён':'Оплата сохранена',()=>ref(cid).update({ops:{[oid]:old||null},promise:p}))}
+    }else{const cid=uid();ok=await run(()=>ref(cid).set({name,phone:val('f-tel'),note:'',created:Date.now(),promise:null,mute:false,limit:0,ops:{[oid]:o},rem:{}}),b);
+      if(ok){closeDlg();toast('Долг сохранён',()=>ref(cid).delete())}}
+  }
+  if(kind==='promise'){const d=val('f-date'),p=by(id).promise||null;if(!isDate(d)||d<today())return;
+    if(await run(()=>ref(id).update({promise:d}),b)){pend.set(id,false);closeDlg();draw();toast('Обещание записано',()=>ref(id).update({promise:p}))}}
+  if(kind==='client'){
+    const name=val('f-name').replace(/\s+/g,' '),x=byName(name),lim=val('f-limit')?amount(val('f-limit')):0;
+    if(!name)return;if(x&&x.id!==id){toast('Клиент с таким именем уже есть');return}
+    if(Number.isNaN(lim)){$('#f-limit').focus();toast('Лимит введите цифрами');return}
+    const data={name,phone:val('f-tel'),note:val('f-note'),limit:lim,mute:$('#f-mute').checked},nid=id||uid();
+    if(await run(()=>id?ref(id).update(data):ref(nid).set({...data,created:Date.now(),promise:null,ops:{},rem:{}}),b)){closeDlg();if(!id)location.hash='c-'+nid;toast('Клиент сохранён')}
+  }
+});
+
+/* ---------- нажатия ---------- */
+const ACT={
+  debt:d=>openDlg('debt',d.id,d.op),pay:d=>openDlg('pay',d.id,d.op),client:d=>openDlg('client',d.id),
+  promise:d=>openDlg('promise',d.id),msg:d=>openDlg('msg',d.id),stmt:d=>openDlg('stmt',d.id),close:closeDlg,
+  wa(d){pend.set(d.id,true);setTimeout(()=>{closeDlg();draw()},400)},
+  sent:d=>mark(d.id,'wa'),unsent(d){pend.set(d.id,false);draw()},
+  called(){const id=D.id;closeDlg();mark(id,'copy')},
+  plus(d){$('#f-due').value=add(isDate(val('f-date'))?val('f-date'):today(),+d.n)},
+  full(){const c=D.id?by(D.id):byName(val('f-who'));if(c){$('#f-sum').value=calc(c).bal;hints()}},
+  async copy(){const t=$('#f-text');try{await navigator.clipboard.writeText(t.value);toast('Скопировано')}catch{t.focus();t.select();toast('Текст выделен, скопируйте его')}},
+  async delop(d,b){const{id,op}=D,o=JSON.parse(JSON.stringify(by(id).ops[op]));if(await run(()=>ref(id).update({ops:{[op]:null}}),b)){closeDlg();toast('Запись удалена',()=>ref(id).update({ops:{[op]:o}}))}},
+  async delpromise(d,b){const id=D.id,p=by(id).promise;if(await run(()=>ref(id).update({promise:null}),b)){closeDlg();toast('Обещание удалено',()=>ref(id).update({promise:p}))}},
+  async delclient(d,b){const id=D.id,c=bare(by(id));if(await run(()=>ref(id).delete(),b)){closeDlg();location.hash='clients';toast('Клиент удалён вместе с операциями',()=>ref(id).set(c))}},
+  reset(){for(const k in TPL)$('#s-'+k).value=DEF[k];sDirty=true;toast('Исходные тексты вставлены. Нажмите «Сохранить настройку».')},
+  'to-import'(){setTimeout(()=>$('#iform').scrollIntoView(),50)},
+  'csv-open':()=>csv('dolgi',[['Имя','Телефон','Сумма','Срок оплаты','За что'],...C.flatMap(c=>calc(c).open.map(o=>[c.name,c.phone,o.rem,dmy(o.due),o.w]))]),
+  'csv-all':()=>csv('operacii',[['Дата','Клиент','Телефон','Операция','Сумма','Срок оплаты','За что'],...C.flatMap(c=>calc(c).ops.map(o=>[o.d,c.name,c.phone,o.t==='d'?'долг':'оплата',o.a,o.t==='d'?dmy(o.due):'',o.w])).sort((a,b)=>a[0].localeCompare(b[0])).map(r=>[dmy(r[0]),...r.slice(1)])])
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)ACT[b.dataset.a]?.(b.dataset,b.tagName==='BUTTON'?b:null)});
+
+async function csv(name,rows){
+  if(rows.length<2){toast('Скачивать пока нечего');return}
+  const cell=v=>typeof v==='number'?String(v).replace('.',','):'"'+String(v??'').replace(/^(?=[=@])/,"'").replace(/"/g,'""')+'"';
+  try{await dl.save({filename:name+'-'+today()+'.csv',data:'\ufeff'+rows.map(r=>r.map(cell).join(';')).join('\r\n')});toast('Файл готов')}
+  catch(e){if(e?.code!=='declined')toast('Не удалось скачать. Откройте страницу в браузере на компьютере.')}
+}
+
+/* ---------- перенос из Excel ---------- */
+function cells(line){
+  const sep=line.includes('\t')?'\t':';',out=[];let s='',q=false;
+  for(let i=0;i<line.length;i++){const ch=line[i];
+    if(q){if(ch==='"'){if(line[i+1]==='"'){s+='"';i++}else q=false}else s+=ch}
+    else if(ch==='"'&&!s)q=true;else if(ch===sep){out.push(s.trim());s=''}else s+=ch}
+  out.push(s.trim());return out;
+}
+function parseRows(t){
+  const R=t.replace(/^\ufeff/,'').split(/\r?\n/).filter(l=>l.trim()).map(l=>Object.assign(cells(l),{raw:l}));
+  if(R[0]?.some(x=>/^(имя|клиент|фио|телефон|сумма|долг|срок( оплаты)?|name|phone|amount)$/i.test(x)))R.shift();
+  return R.map(x=>{const[name='',phone='',a='',due='',w='']=x,s=amount(a),d=due?parseDate(due):add(today(),S.term);
+    return{raw:x.raw,name:name.replace(/\s+/g,' '),phone,a:s,due:d,w,bad:!name?'нет имени':!(s>0)?'сумма не распознана':!d?'дата не распознана':''}});
+}
+let imp=[];
+function preview(){
+  imp=parseRows($('#i-text').value);const good=imp.filter(r=>!r.bad),bad=imp.length-good.length;
+  $('#i-go').disabled=!good.length;$('#i-go').textContent=good.length?'Перенести: '+good.length:'Перенести';
+  $('#i-prev').innerHTML=!imp.length?'':`<p>К переносу ${good.length} на ${esc(money(r2(good.reduce((s,r)=>s+r.a,0))))}${bad?`. <span class="red">С ошибкой ${bad}, они не перенесутся.</span>`:'.'}</p><div class="scroll"><table><thead><tr><th>Имя</th><th>Сумма</th><th>Срок</th><th>За что</th></tr></thead><tbody>${[...imp.filter(r=>r.bad),...good].slice(0,30).map(r=>`<tr><td>${esc(r.name)}${r.phone?`<br><span class="muted">${esc(r.phone)}</span>`:''}</td><td class="n">${r.a>0?esc(money(r.a)):'?'}</td><td>${r.bad?`<span class="red">${r.bad}</span>`:dmy(r.due)}</td><td>${esc(r.w)}</td></tr>`).join('')}</tbody></table></div>${imp.length>30?'<p class="small muted">Показаны первые 30 строк.</p>':''}`;
+}
+$('#i-text').addEventListener('input',preview);
+$('#i-file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const b=await f.arrayBuffer();let t;
+  try{t=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{t=new TextDecoder('windows-1251').decode(b)}
+  $('#i-text').value=t;e.target.value='';preview()});
+$('#iform').addEventListener('submit',e=>{
+  e.preventDefault();const good=imp.filter(r=>!r.bad);if(!good.length)return;
+  const G=new Map();for(const r of good){const k=norm(r.name);if(!G.has(k))G.set(k,[]);G.get(k).push(r)}
+  const b=$('#i-go'),left=new Set(good);let n=0;
+  run(async()=>{
+    try{for(const rows of G.values()){
+      const c=byName(rows[0].name),ops={},t=today(),now=Date.now();
+      rows.forEach((r,i)=>ops[uid()]={t:'d',a:r.a,d:r.due<t?r.due:t,due:r.due,w:r.w,at:now+i});
+      const phone=rows.find(r=>r.phone)?.phone||'',nid=uid();
+      const w=()=>c?ref(c.id).update({ops,...(c.phone||!phone?{}:{phone})}):ref(nid).set({name:rows[0].name,phone,note:'',created:now,promise:null,mute:false,limit:0,ops,rem:{}});
+      for(let k=0;;k++){try{await w();break}catch(e){if(k>3||!['unavailable','resource_exhausted'].includes(e?.code))throw e;await new Promise(r=>setTimeout(r,1500*(k+1)))}}
+      rows.forEach(r=>left.delete(r));b.textContent=`Переношу: ${++n} из ${G.size}`}
+      const bad=imp.length-good.length;toast('Перенесено: '+good.length+(bad?'. Строки с ошибкой остались в поле: '+bad:''));if(!bad)location.hash='today'}
+    finally{$('#i-text').value=imp.filter(r=>r.bad||left.has(r)).map(r=>r.raw).join('\n')}
+  },b).then(preview);
+});
+
+/* ---------- форма настройки ---------- */
+function fillS(){if(!sDirty)for(const k in DEF)$('#s-'+k).value=S[k]}
+$('#sform').addEventListener('input',()=>sDirty=true);
+$('#sform').addEventListener('submit',async e=>{
+  e.preventDefault();const n={};
+  for(const k in DEF)n[k]=$('#s-'+k).value.trim();
+  for(const k of NUMS){const v=parseInt(n[k],10);if(!(v>=(k==='repeat'?1:0)&&v<=365)){$('#s-'+k).focus();toast('Введите число дней');return}n[k]=v}
+  n.cc=n.cc.replace(/\D/g,'')||DEF.cc;n.cur=n.cur||DEF.cur;for(const k in TPL)n[k]=n[k]||DEF[k];
+  if(await run(()=>db.doc('settings/main').set(n),e.submitter)){S=n;sDirty=false;fillS();draw();toast('Настройка сохранена')}
+});
+
+/* ---------- навигация ---------- */
+function route(){
+  const h=location.hash.slice(1),v=h.startsWith('c-')?'client':h==='clients'?'clients':h==='setup-page'?'setup':'today',was=document.body.dataset.view+cur;
+  cur=v==='client'?h.slice(2):null;document.body.dataset.view=v;
+  for(const s of['today','clients','client','setup'])$('#v-'+s).hidden=s!==v;
+  document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+({client:'clients',setup:'setup-page'}[v]||v)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  if(loaded&&was!==v+cur)scrollTo(0,0);
+  draw();
+}
+addEventListener('hashchange',route);
+for(const i of['find','filter','sort'])$('#'+i).addEventListener('input',()=>draw());
+let day=today();const tick=()=>{if(day!==today()){day=today();draw()}};
+document.addEventListener('visibilitychange',tick);setInterval(tick,60000);
+addEventListener('claude:export',e=>e.detail.setRows('#clist',C.map(c=>{const k=calc(c);return{'Клиент':c.name,'Телефон':c.phone||'','Долг':money(k.bal),'Состояние':why(k)}})));
+
+/* ---------- запуск ---------- */
+function snapState(){
+  const o={};
+  if(D){o.D=D;o.v=[...dlg.querySelectorAll('input,select,textarea')].filter(x=>x.id).map(x=>[x.id,x.type==='checkbox'?x.checked:x.value])}
+  if(sDirty)o.s=Object.keys(DEF).filter(k=>k!=='req').map(k=>[k,$('#s-'+k).value]);
+  if($('#i-text').value)o.i=$('#i-text').value;
+  return o;
+}
+function putBack(){
+  if(!restore||!loaded)return;const r=restore;restore=null;
+  if(r.D){openDlg(r.D.kind,r.D.id,r.D.op);if(D){for(const[i,v]of r.v||[]){const x=$('#'+i);if(x)x.type==='checkbox'?x.checked=v:x.value=v}hints();
+    const a=dlg.querySelector('a.btn');if(a&&$('#f-text'))a.href=wa(by(D.id),$('#f-text').value)}}
+}
+async function start(d){
+  restore=d||{};
+  if(restore.s){sDirty=true;$('#s-req').value=S.req;for(const[k,v]of restore.s)$('#s-'+k).value=v}else fillS();
+  if(restore.i){$('#i-text').value=restore.i;preview()}
+  route();
+  const st=$('#state'),say=t=>{st.textContent=t;st.hidden=!t};
+  window.claude?.use?.('downloads').then(x=>{dl=x;$('#exp').hidden=!x},()=>{});
+  const slow=setTimeout(()=>say('Записи пока не загрузились. Проверьте интернет, страница пробует снова.'),10000);
+  try{db=await window.claude?.use?.('db')??null}catch{db=null}
+  if(!db){clearTimeout(slow);say('База недоступна. Войдите в Claude и откройте страницу снова.');return}
+  const dead=e=>{clearTimeout(slow);console.error(e);loaded=false;say('Связь с базой прервалась. Откройте страницу снова.')};
+  let gotC=false,gotS=false;
+  const ready=()=>{if(gotC&&gotS&&!loaded){loaded=true;clearTimeout(slow);say('')}draw();putBack()};
+  db.doc('settings/main').onSnapshot(s=>{
+    const v=s.exists?s.data():{},n={...DEF};
+    for(const k in DEF)if(v[k]!=null)n[k]=NUMS.includes(k)?(Number.isFinite(+v[k])?+v[k]:DEF[k]):String(v[k]);
+    S=n;fillS();if(sDirty&&restore?.s)$('#s-req').value=S.req;
+    if(s.exists||!s.metadata.fromCache)gotS=true;ready()},dead);
+  db.collection('clients').onSnapshot(q=>{
+    C=q.docs.map(x=>({...x.data(),id:x.id})).filter(c=>c.name);
+    if(!q.metadata.fromCache)gotC=true;ready()},dead);
+}
+const hot=window.claude?.hot;hot?.snapshot?.(snapState);
+if(hot?.ready)hot.ready(start);else start(hot?.data??{});
+}
+</script>
+</body>
+</html>
