@@ -89,7 +89,7 @@ textarea{resize:vertical;min-height:120px}
 input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--blue)}
 .check{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:400}
 .tools input,.tools select{margin:0}
-.hint{font-size:14px;color:var(--soft);margin-top:4px;min-height:21px}
+.hint{font-size:14px;color:var(--soft);margin-top:4px;min-height:21px}.hint.red{color:var(--red)}
 form{display:grid;gap:14px}
 .two{align-items:end;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .three{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;align-items:end}
@@ -158,12 +158,12 @@ dialog h3{margin-bottom:14px}
         <label>Реквизиты для оплаты<input id="s-req" placeholder="Например, номер кошелька"></label>
         <label>Валюта<input id="s-cur"></label>
         <label>Код страны для номеров<input id="s-cc" inputmode="numeric"></label>
+        <label>Язык сообщений<select id="s-lang"><option value="ru">Русский</option><option value="ky">Кыргызча</option></select></label>
+        <label>Сообщение после записи<select id="s-offer"><option value="1">Предлагать</option><option value="0">Не предлагать</option></select></label>
       </div>
-      <p class="small muted">В текст подставляются {имя}, {сумма}, {долг}, {срок}, {дней}, {товар}, {реквизиты}, {магазин}. Если подставить нечего, строка пропускается.</p>
-      <label>До срока<textarea id="s-soon" rows="7"></textarea></label>
-      <label>В день оплаты<textarea id="s-today" rows="8"></textarea></label>
-      <label>Просрочка<textarea id="s-over" rows="8"></textarea></label>
-      <label>Долгая просрочка<textarea id="s-strict" rows="8"></textarea></label>
+      <p class="small muted">В текст подставляются {имя}, {сумма}, {долг}, {срок}, {дней}, {товар}, {реквизиты}, {магазин}, {всего}, {аванс}. Если подставить нечего, строка пропускается.</p>
+      <label style="max-width:352px">Показать тексты<select id="tlang"><option value="ru">Русские</option><option value="ky">Кыргызские</option></select></label>
+      <div id="tpls" style="display:grid;gap:14px"></div>
       <div class="foot"><button class="pri">Сохранить настройку</button><button type="button" class="link" data-a="reset">Вернуть исходные тексты</button></div>
     </form>
     <form id="iform">
@@ -236,12 +236,24 @@ function tel(p){
 }
 
 /* ---------- настройка ---------- */
-const DEF={before:2,repeat:3,hard:30,term:14,shop:'',req:'',cur:'сом',cc:'996',
+const DEF={before:2,repeat:3,hard:30,term:14,shop:'',req:'',cur:'сом',cc:'996',lang:'ru',offer:'1',
 soon:'Здравствуйте, {имя}!\nНапоминаю, что {срок} срок оплаты: {сумма}.\nТовар: {товар}\nОплатить можно сюда: {реквизиты}\n{магазин}',
 today:'Здравствуйте, {имя}!\nСегодня срок оплаты: {сумма}.\nТовар: {товар}\nОплатить можно сюда: {реквизиты}\nЕсли уже оплатили, напишите, я отмечу.\n{магазин}',
 over:'Здравствуйте, {имя}!\nСрок оплаты был {срок}, просрочка {дней}. К оплате {сумма}.\nТовар: {товар}\nОплатить можно сюда: {реквизиты}\nКогда сможете оплатить?\n{магазин}',
-strict:'{имя}, здравствуйте.\nОплата просрочена на {дней}, к оплате {сумма}.\nПрошу сегодня оплатить или назвать точную дату.\nОплатить можно сюда: {реквизиты}\n{магазин}'};
-const NUMS=['before','repeat','hard','term'],TPL={soon:'До срока',today:'В день оплаты',over:'Просрочка',strict:'Долгая просрочка'};
+strict:'{имя}, здравствуйте.\nОплата просрочена на {дней}, к оплате {сумма}.\nПрошу сегодня оплатить или назвать точную дату.\nОплатить можно сюда: {реквизиты}\n{магазин}',
+taken:'Здравствуйте, {имя}!\nЗаписано в долг: {сумма}.\nТовар: {товар}\nОплатить до {срок}.\nОбщий долг: {всего}\nОплатить можно сюда: {реквизиты}\n{магазин}',
+paid:'Здравствуйте, {имя}!\nОплата получена: {сумма}. Спасибо!\nОсталось: {долг}\nБлижайший срок: {срок}\n{магазин}',
+closed:'Здравствуйте, {имя}!\nОплата получена: {сумма}. Долг закрыт, спасибо!\nАванс: {аванс}\n{магазин}',
+ky_soon:'Саламатсызбы, {имя}!\nЭске салабыз, төлөө мөөнөтү: {срок}. Суммасы: {сумма}.\nТовар: {товар}\nТөлөө үчүн реквизиттер: {реквизиты}\n{магазин}',
+ky_today:'Саламатсызбы, {имя}!\nБүгүн төлөө мөөнөтү. Суммасы: {сумма}.\nТовар: {товар}\nТөлөө үчүн реквизиттер: {реквизиты}\nЭгер төлөп койгон болсоңуз, жазып коюңуз, белгилеп коём.\n{магазин}',
+ky_over:'Саламатсызбы, {имя}!\nТөлөө мөөнөтү {срок} болчу, {дней} өттү. Төлөнө турган сумма: {сумма}.\nТовар: {товар}\nТөлөө үчүн реквизиттер: {реквизиты}\nКачан төлөй аласыз?\n{магазин}',
+ky_strict:'{имя}, саламатсызбы.\nТөлөө мөөнөтүнөн {дней} өттү. Төлөнө турган сумма: {сумма}.\nСураныч, бүгүн төлөп коюңуз же качан төлөөрүңүздү так айтыңыз.\nТөлөө үчүн реквизиттер: {реквизиты}\n{магазин}',
+ky_taken:'Саламатсызбы, {имя}!\nКарызга жазылды: {сумма}.\nТовар: {товар}\nТөлөө мөөнөтү: {срок}\nЖалпы карыз: {всего}\nТөлөө үчүн реквизиттер: {реквизиты}\n{магазин}',
+ky_paid:'Саламатсызбы, {имя}!\nТөлөмүңүз кабыл алынды: {сумма}. Рахмат!\nКалган карыз: {долг}\nЖакынкы төлөө мөөнөтү: {срок}\n{магазин}',
+ky_closed:'Саламатсызбы, {имя}!\nТөлөмүңүз кабыл алынды: {сумма}. Карыз толук жабылды, рахмат!\nАванс: {аванс}\n{магазин}'};
+const NUMS=['before','repeat','hard','term'],TPL={soon:'До срока',today:'В день оплаты',over:'Просрочка',strict:'Долгая просрочка'},
+ALLT={...TPL,taken:'После записи долга',paid:'После оплаты части',closed:'Когда долг закрыт'},LANGS={ru:'',ky:'ky_'};
+$('#tpls').innerHTML=Object.entries(LANGS).map(([l,x])=>`<div data-l="${l}" ${l==='ru'?'':'hidden'} style="display:grid;gap:14px">${Object.entries(ALLT).map(([k,n])=>`<label>${n}<textarea id="s-${x+k}" rows="7"></textarea></label>`).join('')}</div>`).join('');
 let S={...DEF},C=[],db=null,dl=null,loaded=false,cur=null,sDirty=false,restore=null;
 
 /* ---------- расчёт по клиенту: оплаты гасят самые ранние долги ---------- */
@@ -252,9 +264,12 @@ function calc(c,t=today()){
   const paid=r2(ops.reduce((s,o)=>s+(o.t==='p'?o.a:0),0));
   let left=paid;
   for(const d of debts){const k=Math.min(d.a,left);d.rem=r2(d.a-k);left=r2(left-k)}
+  const P=ops.filter(o=>o.t==='p').sort((a,b)=>a.d.localeCompare(b.d)||a.at-b.at);let need=0,got=0,pi=0;
+  for(const d of debts){need=r2(need+d.a);while(got<need&&pi<P.length)got=r2(got+P[pi++].a);if(got>=need&&pi)d.closed=P[pi-1].d>d.d?P[pi-1].d:d.d}
+  const lates=debts.filter(d=>d.closed).sort((a,b)=>a.closed.localeCompare(b.closed)).slice(-10).map(d=>Math.max(0,diff(d.closed,d.due))).sort((a,b)=>a-b);
   const bal=r2(debts.reduce((s,d)=>s+d.a,0)-paid),open=debts.filter(d=>d.rem>0);
   const rem=Object.entries(c.rem||{}).filter(([,r])=>r&&isDate(r.d)).map(([id,r])=>({id,...r})).sort((a,b)=>b.d.localeCompare(a.d)||b.at-a.at);
-  const k={ops,debts,open,bal,rem,over:r2(open.filter(d=>d.due<t).reduce((s,d)=>s+d.rem,0)),stage:'',need:false,plan:'',late:0};
+  const k={ops,debts,open,bal,rem,over:r2(open.filter(d=>d.due<t).reduce((s,d)=>s+d.rem,0)),stage:'',need:false,plan:'',late:0,paidN:lates.length,usual:lates.length?Math.round((lates[(lates.length-1)>>1]+lates[lates.length>>1])/2):0};
   if(!open.length)return k;
   const due=open[0].due,pr=isDate(c.promise)&&c.promise>=due?c.promise:'';
   const eff=pr||due,left_=diff(eff,t),before=pr?0:S.before,lr=rem[0]?.d||'';
@@ -264,7 +279,7 @@ function calc(c,t=today()){
   k.what=[...new Set(now.map(d=>d.w.trim()).filter(Boolean))].join(', ');
   if(left_<0){k.stage='over';k.need=!lr||lr<eff||diff(t,lr)>=S.repeat;k.plan=k.need?t:add(lr,S.repeat)}
   else if(left_===0){k.stage='today';k.need=lr<t;k.plan=k.need?t:add(t,S.repeat)}
-  else if(left_<=before){k.stage='soon';k.need=lr<add(eff,-before);k.plan=k.need?t:eff}
+  else if(left_<=before){k.stage='soon';const fresh=now.every(d=>d.d>=t);k.need=!fresh&&lr<add(eff,-before);k.plan=k.need?t:fresh?add(t,1):eff}
   else k.plan=add(eff,-before);
   if(c.mute){k.need=false;k.plan=''}
   return k;
@@ -278,10 +293,22 @@ function why(k,t=today()){
   const n=diff(k.eff,t);
   return n<0?'просрочка '+days(-n)+', срок был '+dm(k.eff):n===0?'срок сегодня':n===1?'срок завтра':'срок '+dm(k.eff)+', через '+days(n);
 }
+const habit=k=>!k.paidN?'':(k.paidN===1?'Прошлый долг оплачен ':'Обычно платит ')+(k.usual?'на '+days(k.usual)+' позже срока':'вовремя')+(k.paidN>1?' (по '+k.paidN+' долгам)':'');
+const info=k=>(k.bal>0?'Сейчас долг '+money(k.bal)+(k.over?', просрочено '+money(k.over):''):k.bal<0?'Аванс '+money(-k.bal):'Сейчас долга нет')+(k.paidN?'. '+habit(k):'');
+const inLang=(c,key)=>LANGS[c.lang==='ky'||c.lang==='ru'?c.lang:S.lang]+key;
 const tplOf=k=>k.stage==='over'?(k.late>=S.hard?'strict':'over'):k.stage||(k.late?'over':'soon');
-function text(c,k,key){
-  const v={'имя':c.name,'сумма':money(k.now||0),'долг':money(Math.max(0,k.bal)),'срок':k.open[0]?dmy(k.pr&&!k.late?k.pr:k.open[0].due):'','дней':days(k.late),'товар':k.what||'','реквизиты':S.req,'магазин':S.shop};
+/* o: запись, о которой сообщаем (долг или оплата); без неё это напоминание */
+function text(c,k,key,o){
+  const ky=key.startsWith('ky_'),due=k.open[0];
+  const v={'имя':c.name,'сумма':money(o?o.a:k.now||0),'долг':money(Math.max(0,k.bal)),'срок':o?.t==='d'?dmy(o.due):due?dmy(k.pr&&!k.late?k.pr:due.due):'','дней':ky?k.late+' күн':days(k.late),
+    'товар':o?(o.w||'').trim():k.what||'','всего':k.bal>0&&k.bal!==o?.a?money(k.bal):'','аванс':k.bal<0?money(-k.bal):'','реквизиты':S.req,'магазин':S.shop};
   return S[key].split('\n').filter(l=>![...l.matchAll(/\{([^}]+)\}/g)].some(m=>m[1] in v&&!v[m[1]])).join('\n').replace(/\{([^}]+)\}/g,(m,x)=>x in v?v[x]:m).trim();
+}
+const noteKey=(k,o)=>o.t==='d'?'taken':k.bal>0?'paid':'closed';
+/* сообщение после записи уместно только для свежей записи и клиента с номером */
+function canNote(id,oid){
+  const c=by(id),o=c?.ops?.[oid],t=today();if(S.offer!=='1'||!o||c.mute||!tel(c.phone)||diff(t,o.d)>3)return false;
+  return o.t==='p'||(o.due>=t&&calc(c).bal>0);
 }
 function statement(c,k){
   const ops=[...k.ops].sort((a,b)=>a.d.localeCompare(b.d)||a.at-b.at);
@@ -349,7 +376,7 @@ function drawToday(L,t){
   el.innerHTML=(Q.length?`<h2>Напомнить сегодня: ${Q.length}</h2><p class="muted">К оплате ${esc(money(r2(Q.reduce((s,x)=>s+x.k.now,0))))}</p>`:`<h2>На сегодня напоминаний нет</h2><p class="muted">${P.length?'Следующее '+dm(P[0].k.plan)+'.':'Открытых долгов с напоминанием нет.'}</p>`)
   +Q.map(({c,k})=>`<article class="q"><a class="name" href="#c-${esc(c.id)}">${esc(c.name)}</a><div class="sum n">${esc(money(k.now))}</div>
   <p class="why"><span class="${k.stage==='over'?'red':''}">${esc(why(k,t))}</span>${k.what?`<br><span class="muted">${esc(k.what)}</span>`:''}${k.rem[0]?`<br><span class="muted small">Прошлое напоминание ${dm(k.rem[0].d)}</span>`:''}</p>
-  ${pend.has(c.id)?ask(c):`<div class="acts">${btnW(c,text(c,k,tplOf(k)))}<button data-a="msg" data-id="${esc(c.id)}">Текст</button><button data-a="pay" data-id="${esc(c.id)}">Оплата</button><button data-a="promise" data-id="${esc(c.id)}">Обещание</button></div>`}</article>`).join('')
+  ${pend.has(c.id)?ask(c):`<div class="acts">${btnW(c,text(c,k,inLang(c,tplOf(k))))}<button data-a="msg" data-id="${esc(c.id)}">Текст</button><button data-a="pay" data-id="${esc(c.id)}">Оплата</button><button data-a="promise" data-id="${esc(c.id)}">Обещание</button></div>`}</article>`).join('')
   +(P.length?`<div class="plan"><h3>Дальше по плану</h3><ul class="rows">${P.map(({c,k})=>`<li><a class="row" href="#c-${esc(c.id)}"><span><b>${esc(c.name)}</b><small>напомнить ${dm(k.plan)}; ${esc(why(k,t))}</small></span><span class="n">${esc(money(k.now))}</span></a></li>`).join('')}</ul></div>`:'');
 }
 
@@ -366,7 +393,7 @@ function drawClient(){
   if(!c){el.innerHTML=loaded?'<p>Такого клиента нет. <a href="#clients">Все клиенты</a></p>':'';return}
   const k=calc(c),id=esc(c.id),n=tel(c.phone),ops=[...k.ops].sort((a,b)=>b.d.localeCompare(a.d)||b.at-a.at),t=today();
   el.innerHTML=`<p><a href="#clients">Все клиенты</a></p>
-  <div class="card"><div><h2>${esc(c.name)}</h2><p>${c.phone?(n?`<a href="tel:+${n}">+${n}</a>`:`<span class="red">${esc(c.phone)}: номер не распознан</span>`):'<span class="muted">Телефон не указан</span>'}</p><p class="${k.stage==='over'?'red':'muted'}">${esc(why(k))}${c.mute?', напоминания выключены':''}</p></div>
+  <div class="card"><div><h2>${esc(c.name)}</h2><p>${c.phone?(n?`<a href="tel:+${n}">+${n}</a>`:`<span class="red">${esc(c.phone)}: номер не распознан</span>`):'<span class="muted">Телефон не указан</span>'}</p><p class="${k.stage==='over'?'red':'muted'}">${esc(why(k))}${c.mute?', напоминания выключены':''}</p>${k.paidN?`<p class="muted">${esc(habit(k))}</p>`:''}</div>
   <div><div class="sum">${esc(money(Math.abs(k.bal)))}</div><p class="muted">${k.bal<0?'аванс клиента':'долг'}${c.limit?', лимит '+esc(money(c.limit)):''}</p></div></div>
   ${c.note?`<p class="note">${esc(c.note)}</p>`:''}
   ${pend.has(c.id)?ask(c)+'<br>':''}
@@ -384,7 +411,7 @@ const who=(c,o)=>c?'':`<div><label for="f-who">Клиент</label><input id="f-
 const sumF=v=>`<div><label for="f-sum">Сумма, ${esc(S.cur)}</label><input id="f-sum" inputmode="decimal" autocomplete="off" required value="${v??''}"><p class="hint" id="h-sum"></p></div>`;
 
 const FORMS={
-  debt(c,o){return`<h3>${o?'Долг':'Записать долг'}${c?': '+esc(c.name):''}</h3><form>${who(c,1)}${sumF(o?.a)}
+  debt(c,o){return`<h3>${o?'Долг':'Записать долг'}${c?': '+esc(c.name):''}</h3><form>${c&&!o?'<p class="hint" id="h-who" style="margin:-10px 0 0"></p>':''}${who(c,1)}${sumF(o?.a)}
     <label>За что<input id="f-what" autocomplete="off" placeholder="Колодки, фильтр" value="${esc(o?.w)}"></label>
     <div class="two"><label>Дата<input id="f-date" type="date" required value="${o?.d||today()}"></label><label>Оплатить до<input id="f-due" type="date" required value="${o?.due||add(today(),S.term)}"></label></div>
     <div class="chips">${[7,14,30].map(n=>`<button type="button" data-a="plus" data-n="${n}">${days(n)}</button>`).join('')}</div>${foot('Сохранить',o&&'delop')}</form>`},
@@ -395,11 +422,14 @@ const FORMS={
   client(c){return`<h3>${c?'Клиент':'Новый клиент'}</h3><form><label>Имя<input id="f-name" required autocomplete="off" value="${esc(c?.name)}"></label>
     <div><label for="f-tel">Телефон</label><input id="f-tel" inputmode="tel" autocomplete="off" value="${esc(c?.phone)}"><p class="hint" id="h-tel"></p></div>
     <label>Лимит долга, ${esc(S.cur)}<input id="f-limit" inputmode="decimal" autocomplete="off" placeholder="Без лимита" value="${esc(c?.limit||'')}"></label>
+    <label>Язык сообщений<select id="f-lang">${[['','Как в настройке'],['ru','Русский'],['ky','Кыргызча']].map(([v,n])=>`<option value="${v}" ${(c?.lang||'')===v?'selected':''}>${n}</option>`).join('')}</select></label>
     <label>Заметка<textarea id="f-note" rows="3" style="min-height:80px" placeholder="Машина, адрес, договорённости">${esc(c?.note)}</textarea></label>
     <label class="check"><input id="f-mute" type="checkbox" ${c?.mute?'checked':''}>Не напоминать этому клиенту</label>${foot('Сохранить',c&&'delclient')}</form>`},
-  msg(c){const k=calc(c),key=tplOf(k);return`<h3>Напоминание: ${esc(c.name)}</h3><form><label>Текст<select id="f-tpl">${Object.entries(TPL).map(([i,n])=>`<option value="${i}" ${i===key?'selected':''}>${n}</option>`).join('')}</select></label>
+  msg(c){const k=calc(c),key=inLang(c,tplOf(k));return`<h3>Напоминание: ${esc(c.name)}</h3><form><label>Текст<select id="f-tpl">${Object.entries(LANGS).map(([l,x])=>`<optgroup label="${l==='ru'?'Русский':'Кыргызча'}">${Object.entries(TPL).map(([i,n])=>`<option value="${x+i}" ${x+i===key?'selected':''}>${n}</option>`).join('')}</optgroup>`).join('')}</select></label>
     <textarea id="f-text" rows="9" aria-label="Сообщение">${esc(text(c,k,key))}</textarea>
     <div class="foot">${btnW(c,text(c,k,key),'pri','Открыть WhatsApp')}<button type="button" data-a="copy">Скопировать</button><button type="button" data-a="called">Уже напомнили</button><button type="button" class="link" data-a="close">Закрыть</button></div></form>`},
+  note(c,o){const k=calc(c),m=text(c,k,inLang(c,noteKey(k,o)),o);return`<h3>${o.t==='d'?'Долг сохранён':'Оплата сохранена'}. Сообщить клиенту?</h3><form><textarea id="f-text" rows="8" aria-label="Сообщение для ${esc(c.name)}">${esc(m)}</textarea>
+    <div class="foot"><a class="btn pri" data-a="wanote" href="${esc(wa(c,m))}" target="_blank" rel="noopener">Открыть WhatsApp</a><button type="button" data-a="close">Не сообщать</button></div></form>`},
   stmt(c){const s=statement(c,calc(c));return`<h3>Сверка: ${esc(c.name)}</h3><form><textarea id="f-text" rows="12" aria-label="Сверка">${esc(s)}</textarea>
     <div class="foot">${tel(c.phone)?`<a class="btn pri" id="f-wa" href="${esc(wa(c,s))}" target="_blank" rel="noopener">Открыть WhatsApp</a>`:''}<button type="button" data-a="copy">Скопировать</button><button type="button" class="link" data-a="close">Закрыть</button></div></form>`}
 };
@@ -410,16 +440,17 @@ function openDlg(kind,id,op){
   D={kind,id,op};dlg.innerHTML=FORMS[kind](c,o);
   if(!dlg.open)dlg.showModal();
   hints();
-  if(!['msg','stmt','promise'].includes(kind)&&!op)dlg.querySelector('input')?.focus();
+  if(!['msg','stmt','promise','note'].includes(kind)&&!op)dlg.querySelector('input')?.focus();
 }
 const closeDlg=()=>dlg.open&&dlg.close();
-dlg.addEventListener('close',()=>{D=null;dlg.innerHTML=''});
-dlg.addEventListener('click',e=>{if(e.target===dlg){const r=dlg.getBoundingClientRect();if((e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)&&['msg','stmt'].includes(D?.kind))closeDlg()}});
+let noteUndo=null;
+dlg.addEventListener('close',()=>{const u=D?.kind==='note'&&noteUndo;D=null;noteUndo=null;dlg.innerHTML='';if(u)toast(u.msg,u.undo)});
+dlg.addEventListener('click',e=>{if(e.target===dlg){const r=dlg.getBoundingClientRect();if((e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)&&['msg','stmt','note'].includes(D?.kind))closeDlg()}});
 
 function hints(){
   if(!D)return;
   const c=D.id?by(D.id):byName(val('f-who')),k=c&&calc(c);
-  if($('#h-who')){$('#h-who').textContent=c?(k.bal>0?'Сейчас долг '+money(k.bal):why(k)):val('f-who')?(D.kind==='debt'?'Новый клиент':'Такого клиента нет'):'';
+  if($('#h-who')){$('#h-who').textContent=c?(D.kind==='debt'?info(k):k.bal>0?'Сейчас долг '+money(k.bal):why(k)):val('f-who')?(D.kind==='debt'?'Новый клиент':'Такого клиента нет'):'';$('#h-who').classList.toggle('red',D.kind==='debt'&&!!k?.over);
     if($('#newtel'))$('#newtel').hidden=!!c||!val('f-who');
     if($('#full'))$('#full').hidden=!(k&&k.bal>0)}
   if($('#h-sum')){const a=amount(val('f-sum'));let h=val('f-sum')?(a>0?money(a):'Введите сумму цифрами'):'';
@@ -436,6 +467,7 @@ dlg.addEventListener('input',e=>{
 dlg.addEventListener('submit',async e=>{
   e.preventDefault();if(!D)return;
   const{kind,id,op}=D,b=$('#f-ok');if(!b)return;let ok;
+  const done=(cid,oid,msg,undo)=>{draw();if(!op&&canNote(cid,oid)){noteUndo={msg,undo};openDlg('note',cid,oid)}else{closeDlg();toast(msg,undo)}};
   if(kind==='debt'||kind==='pay'){
     const a=amount(val('f-sum'));if(!(a>0)){$('#f-sum').focus();return hints()}
     const d=val('f-date'),name=val('f-who').replace(/\s+/g,' ');let c=id?by(id):byName(name);
@@ -447,9 +479,9 @@ dlg.addEventListener('submit',async e=>{
     if(c){const cid=c.id,p=c.promise||null,patch={ops:{[oid]:o}};
       if(kind==='pay'&&p&&calc({...c,ops:{...c.ops,[oid]:o}}).bal<=0)patch.promise=null;
       ok=await run(()=>ref(cid).update(patch),b);
-      if(ok){if(kind==='pay')pend.set(cid,false);closeDlg();draw();toast(kind==='debt'?'Долг сохранён':'Оплата сохранена',()=>ref(cid).update({ops:{[oid]:old||null},promise:p}))}
+      if(ok){if(kind==='pay')pend.set(cid,false);done(cid,oid,kind==='debt'?'Долг сохранён':'Оплата сохранена',()=>ref(cid).update({ops:{[oid]:old||null},promise:p}))}
     }else{const cid=uid();ok=await run(()=>ref(cid).set({name,phone:val('f-tel'),note:'',created:Date.now(),promise:null,mute:false,limit:0,ops:{[oid]:o},rem:{}}),b);
-      if(ok){closeDlg();toast('Долг сохранён',()=>ref(cid).delete())}}
+      if(ok)done(cid,oid,'Долг сохранён',()=>ref(cid).delete())}
   }
   if(kind==='promise'){const d=val('f-date'),p=by(id).promise||null;if(!isDate(d)||d<today())return;
     if(await run(()=>ref(id).update({promise:d}),b)){pend.set(id,false);closeDlg();draw();toast('Обещание записано',()=>ref(id).update({promise:p}))}}
@@ -457,7 +489,7 @@ dlg.addEventListener('submit',async e=>{
     const name=val('f-name').replace(/\s+/g,' '),x=byName(name),lim=val('f-limit')?amount(val('f-limit')):0;
     if(!name)return;if(x&&x.id!==id){toast('Клиент с таким именем уже есть');return}
     if(Number.isNaN(lim)){$('#f-limit').focus();toast('Лимит введите цифрами');return}
-    const data={name,phone:val('f-tel'),note:val('f-note'),limit:lim,mute:$('#f-mute').checked},nid=id||uid();
+    const data={name,phone:val('f-tel'),note:val('f-note'),limit:lim,lang:val('f-lang'),mute:$('#f-mute').checked},nid=id||uid();
     if(await run(()=>id?ref(id).update(data):ref(nid).set({...data,created:Date.now(),promise:null,ops:{},rem:{}}),b)){closeDlg();if(!id)location.hash='c-'+nid;toast('Клиент сохранён')}
   }
 });
@@ -467,6 +499,7 @@ const ACT={
   debt:d=>openDlg('debt',d.id,d.op),pay:d=>openDlg('pay',d.id,d.op),client:d=>openDlg('client',d.id),
   promise:d=>openDlg('promise',d.id),msg:d=>openDlg('msg',d.id),stmt:d=>openDlg('stmt',d.id),close:closeDlg,
   wa(d){pend.set(d.id,true);setTimeout(()=>{closeDlg();draw()},400)},
+  wanote(){setTimeout(closeDlg,400)},
   sent:d=>mark(d.id,'wa'),unsent(d){pend.set(d.id,false);draw()},
   called(){const id=D.id;closeDlg();mark(id,'copy')},
   plus(d){$('#f-due').value=add(isDate(val('f-date'))?val('f-date'):today(),+d.n)},
@@ -475,7 +508,7 @@ const ACT={
   async delop(d,b){const{id,op}=D,o=JSON.parse(JSON.stringify(by(id).ops[op]));if(await run(()=>ref(id).update({ops:{[op]:null}}),b)){closeDlg();toast('Запись удалена',()=>ref(id).update({ops:{[op]:o}}))}},
   async delpromise(d,b){const id=D.id,p=by(id).promise;if(await run(()=>ref(id).update({promise:null}),b)){closeDlg();toast('Обещание удалено',()=>ref(id).update({promise:p}))}},
   async delclient(d,b){const id=D.id,c=bare(by(id));if(await run(()=>ref(id).delete(),b)){closeDlg();location.hash='clients';toast('Клиент удалён вместе с операциями',()=>ref(id).set(c))}},
-  reset(){for(const k in TPL)$('#s-'+k).value=DEF[k];sDirty=true;toast('Исходные тексты вставлены. Нажмите «Сохранить настройку».')},
+  reset(){for(const k in ALLT){const x=LANGS[$('#tlang').value]+k;$('#s-'+x).value=DEF[x]}sDirty=true;toast('Исходные тексты вставлены. Нажмите «Сохранить настройку».')},
   'to-import'(){setTimeout(()=>$('#iform').scrollIntoView(),50)},
   'csv-open':()=>csv('dolgi',[['Имя','Телефон','Сумма','Срок оплаты','За что'],...C.flatMap(c=>calc(c).open.map(o=>[c.name,c.phone,o.rem,dmy(o.due),o.w]))]),
   'csv-all':()=>csv('operacii',[['Дата','Клиент','Телефон','Операция','Сумма','Срок оплаты','За что'],...C.flatMap(c=>calc(c).ops.map(o=>[o.d,c.name,c.phone,o.t==='d'?'долг':'оплата',o.a,o.t==='d'?dmy(o.due):'',o.w])).sort((a,b)=>a[0].localeCompare(b[0])).map(r=>[dmy(r[0]),...r.slice(1)])])
@@ -532,12 +565,12 @@ $('#iform').addEventListener('submit',e=>{
 
 /* ---------- форма настройки ---------- */
 function fillS(){if(!sDirty)for(const k in DEF)$('#s-'+k).value=S[k]}
-$('#sform').addEventListener('input',()=>sDirty=true);
+$('#sform').addEventListener('input',e=>{if(e.target.id==='tlang'){for(const g of $('#tpls').children)g.hidden=g.dataset.l!==e.target.value;return}sDirty=true});
 $('#sform').addEventListener('submit',async e=>{
   e.preventDefault();const n={};
   for(const k in DEF)n[k]=$('#s-'+k).value.trim();
   for(const k of NUMS){const v=parseInt(n[k],10);if(!(v>=(k==='repeat'?1:0)&&v<=365)){$('#s-'+k).focus();toast('Введите число дней');return}n[k]=v}
-  n.cc=n.cc.replace(/\D/g,'')||DEF.cc;n.cur=n.cur||DEF.cur;for(const k in TPL)n[k]=n[k]||DEF[k];
+  n.cc=n.cc.replace(/\D/g,'')||DEF.cc;n.cur=n.cur||DEF.cur;for(const l in LANGS)for(const k in ALLT){const x=LANGS[l]+k;n[x]=n[x]||DEF[x]}
   if(await run(()=>db.doc('settings/main').set(n),e.submitter)){S=n;sDirty=false;fillS();draw();toast('Настройка сохранена')}
 });
 

@@ -112,6 +112,13 @@ document.addEventListener('DOMContentLoaded',()=>{
   opened.then(nag,()=>{});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)nag()});
   if(app)navigator.storage?.persist?.().catch(()=>{});
-  if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker'in navigator){
+    /* новая версия скачивается в фоне; страницу обновляет сам человек, чтобы не потерять набранное */
+    const had=!!navigator.serviceWorker.controller;let reg=null;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)$('#upd').hidden=false});
+    $('#upd-b').onclick=()=>location.reload();
+    navigator.serviceWorker.register('sw.js').then(r=>{reg=r;return r.update()}).catch(()=>{});
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg?.update().catch(()=>{})});
+  }
 });
 }

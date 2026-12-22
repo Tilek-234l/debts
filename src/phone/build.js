@@ -48,8 +48,9 @@ r('<body data-view="today">',`<body data-view="today">
 <ol><li>Откройте эту страницу в Safari.</li><li>Нажмите «Поделиться» (квадрат со стрелкой вверх). Если его не видно, сначала нажмите «…» рядом с адресом.</li><li>Прокрутите список и выберите «На экран “Домой”». Переключатель про веб-приложение оставьте включённым.</li><li>Нажмите «Добавить» и открывайте приложение с иконки.</li></ol>
 <p>Чтобы каждый день в 9:00 телефон напоминал проверить долги, добавьте событие в Календарь.</p><a class="btn" href="utro.ics">Добавить в Календарь</a></div>`);
 r('<main class="wrap">',`<main class="wrap">
+  <div class="ask" id="upd" hidden><span>Есть новая версия приложения. Записи сохранятся.</span><button id="upd-b">Обновить</button></div>
   <div class="ask" id="nag" hidden><span id="nag-t"></span><button id="nag-b">Сохранить копию</button></div>`);
-r('.top{background','main #nag{margin:0 0 20px}\n.top{background');r('#nag{margin-top:20px}\n','');
+r('.top{background','main #nag,main #upd{margin:0 0 20px}\n.top{background');r('#nag{margin-top:20px}\n','');
 r('<div id="exp" hidden>',`<div id="copy">
       <h2>Резервная копия</h2>
       <p style="margin-block:8px 14px">Записи хранятся только в этом телефоне. Раз в неделю сохраняйте копию в «Файлы» или отправляйте её себе в WhatsApp. Из копии всё восстановится на новом телефоне.</p>
