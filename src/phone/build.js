@@ -33,7 +33,7 @@ button,a,.btn{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .install #guide{display:grid!important;gap:20px;align-content:start;min-height:100vh;padding:calc(32px + env(safe-area-inset-top)) 24px 40px;background:var(--band);color:#fff}
 #guide img{width:88px;height:88px;border-radius:20px;border:2px solid #ffffff55}
 #guide h1{font-size:32px}#guide ol{margin:0;padding-left:1.3em;display:grid;gap:14px;font-size:18px}#guide a{color:#fff}
-#guide .btn{color:#0b4f8a;background:#fff;border-color:#fff;justify-self:start}
+#guide .btn,#guide .pri{color:#0b4f8a;background:#fff;border-color:#fff;justify-self:start}#guide button:not(.pri){background:transparent;color:#fff;border-color:#ffffff99}
 </style>
 <meta name="description" content="Учёт долгов клиентов и напоминания об оплате. Записи хранятся только в вашем телефоне.">
 <meta name="robots" content="noindex">
@@ -41,12 +41,13 @@ button,a,.btn{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 <meta name="apple-mobile-web-app-title" content="Долги"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#0b4f8a">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
-<script src="phone.js"></script>`);
+<script src="lang.js"></script><script src="phone.js"></script>`);
+r('<script src="lang.js"></script>\n<script>\n{','<script>\n{');
 r('<body data-view="today">',`<body data-view="today">
 <div id="strip"></div>
-<div id="guide"><img src="icon-180.png" alt=""><h1>Долги клиентов</h1><p>Поставьте приложение на экран телефона. Записи будут храниться в нём, поэтому здесь, в браузере, ничего вводить не нужно.</p>
+<div id="guide"><div class="acts" data-raw><button type="button" data-a="lang" data-l="ky">Кыргызча</button><button type="button" data-a="lang" data-l="ru">Русский</button></div><img src="icon-180.png" alt=""><h1>Долги клиентов</h1><p>Поставьте приложение на экран телефона. Записи будут храниться в нём, поэтому здесь, в браузере, ничего вводить не нужно.</p>
 <ol><li>Откройте эту страницу в Safari.</li><li>Нажмите «Поделиться» (квадрат со стрелкой вверх). Если его не видно, сначала нажмите «…» рядом с адресом.</li><li>Прокрутите список и выберите «На экран “Домой”». Переключатель про веб-приложение оставьте включённым.</li><li>Нажмите «Добавить» и открывайте приложение с иконки.</li></ol>
-<p>Чтобы каждый день в 9:00 телефон напоминал проверить долги, добавьте событие в Календарь.</p><a class="btn" href="utro.ics">Добавить в Календарь</a></div>`);
+<p>Чтобы каждый день в 9:00 телефон напоминал проверить долги, добавьте событие в Календарь.</p><a class="btn" id="ics" href="utro.ics">Добавить в Календарь</a></div>`);
 r('<main class="wrap">',`<main class="wrap">
   <div class="ask" id="upd" hidden><span>Есть новая версия приложения. Записи сохранятся.</span><button id="upd-b">Обновить</button></div>
   <div class="ask" id="nag" hidden><span id="nag-t"></span><button id="nag-b">Сохранить копию</button></div>`);
@@ -81,9 +82,11 @@ if(/Claude(?!\.|\?)/.test(s))throw Error('осталось упоминание 
 fs.mkdirSync(out+'/fonts',{recursive:true});
 const put=(f,d)=>fs.writeFileSync(path.join(out,f),d);
 put('index.html',s);
-for(const f of['phone.js','utro.ics'])put(f,f==='utro.ics'?fs.readFileSync(path.join(__dirname,f),'utf8').replace(/\r?\n/g,'\r\n'):fs.readFileSync(path.join(__dirname,f)));
-put('manifest.webmanifest',JSON.stringify({name:'Долги клиентов',short_name:'Долги',lang:'ru',start_url:'./',scope:'./',display:'standalone',background_color:'#0b4f8a',theme_color:'#0b4f8a',icons:[192,512].map(n=>({src:`icon-${n}.png`,sizes:`${n}x${n}`,type:'image/png',purpose:'any'}))},null,1));
-const files=['./','phone.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png',...fs.readdirSync(out+'/fonts').filter(f=>f.endsWith('.woff2')).map(f=>'fonts/'+f)];
+put('phone.js',fs.readFileSync(path.join(__dirname,'phone.js')));put('lang.js',fs.readFileSync(path.join(__dirname,'..','lang.js')));
+const ics=fs.readFileSync(path.join(__dirname,'utro.ics'),'utf8').replace(/\r?\n/g,'\r\n');
+put('utro.ics',ics);put('utro-ky.ics',ics.replace(/Проверить долги клиентов/g,'Карыздарды текшерүү').replace('Откройте приложение «Долги»','«Карыздар» тиркемесин ачыңыз'));
+for(const[f,l,name,short_name]of[['manifest','ru','Долги клиентов','Долги'],['manifest-ky','ky','Кардарлардын карыздары','Карыздар']])put(f+'.webmanifest',JSON.stringify({name,short_name,lang:l,start_url:'./?l='+l,scope:'./',display:'standalone',background_color:'#0b4f8a',theme_color:'#0b4f8a',icons:[192,512].map(n=>({src:`icon-${n}.png`,sizes:`${n}x${n}`,type:'image/png',purpose:'any'}))},null,1));
+const files=['./','lang.js','phone.js','manifest.webmanifest','manifest-ky.webmanifest','icon-180.png','icon-192.png','icon-512.png',...fs.readdirSync(out+'/fonts').filter(f=>f.endsWith('.woff2')).map(f=>'fonts/'+f)];
 const h=crypto.createHash('sha1');for(const f of files)h.update(fs.readFileSync(path.join(out,f==='./'?'index.html':f)));
 put('sw.js',fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').replace('__VER__',h.digest('hex').slice(0,10)).replace('__FILES__',JSON.stringify(files)));
 put('.nojekyll','');

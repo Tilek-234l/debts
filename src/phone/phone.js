@@ -67,11 +67,11 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[href^="whatsap
 const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
 const ymd=(d=new Date())=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),dmy=s=>s.split('-').reverse().join('.');
 const clients=()=>[...mem.keys()].filter(k=>k.startsWith('clients/')).length;
-const say=(t,undo)=>{const el=$('#b-say');el.textContent=t;if(undo){const b=document.createElement('button');b.type='button';b.textContent='Вернуть прежние записи';b.onclick=undo;el.append(document.createElement('br'),b)}};
+const say=(t,undo)=>{const el=$('#b-say');el.textContent=t;if(undo){const b=document.createElement('button');b.type='button';b.textContent=T('Вернуть прежние записи');b.onclick=undo;el.append(document.createElement('br'),b)}};
 async function backup(){
   const now=Date.now();
-  try{await save({filename:'dolgi-kopiya-'+ymd()+'.json',data:JSON.stringify({app:'dolgi',v:1,date:ymd(),docs:[...mem]})});ls.set('dk-backup',String(now));say('Копия от '+dmy(ymd())+' передана. Проверьте, что файл появился там, куда вы его отправили.');nag()}
-  catch(e){if(e?.code!=='declined')say('Не получилось передать файл. Попробуйте ещё раз.')}
+  try{await save({filename:'dolgi-kopiya-'+ymd()+'.json',data:JSON.stringify({app:'dolgi',v:1,date:ymd(),docs:[...mem]})});ls.set('dk-backup',String(now));say(T('Копия от {0} передана. Проверьте, что файл появился там, куда вы его отправили.',dmy(ymd())));nag()}
+  catch(e){if(e?.code!=='declined')say(T('Не получилось передать файл. Попробуйте ещё раз.'))}
 }
 function read(t){
   const j=JSON.parse(t.replace(/^\ufeff/,''));
@@ -84,13 +84,13 @@ let ready=null;
 async function pick(e){
   const f=e.target.files[0];e.target.value='';ready=null;$('#b-yes').hidden=true;if(!f)return;
   try{ready=read(await f.text());const n=ready.docs.filter(x=>x[0][0]==='c').length;
-    say(`В копии от ${dmy(String(ready.date))} клиентов: ${n}. Сейчас в телефоне: ${clients()}. Записи в телефоне будут заменены.`);$('#b-yes').hidden=false}
-  catch{say('Это не копия приложения. Выберите файл, имя которого начинается с dolgi-kopiya.')}
+    say(T('В копии от {0} клиентов: {1}. Сейчас в телефоне: {2}. Записи в телефоне будут заменены.',dmy(String(ready.date)),n,clients()));$('#b-yes').hidden=false}
+  catch{say(T('Это не копия приложения. Выберите файл, имя которого начинается с dolgi-kopiya.'))}
 }
 async function restore(){
   const old=[...mem],j=ready;if(!j)return;ready=null;$('#b-yes').hidden=true;
-  try{await replaceAll(j.docs);say('Записи загружены из копии.',()=>replaceAll(old).then(()=>say('Прежние записи возвращены.'),()=>say('Не получилось вернуть записи.')))}
-  catch{say('Не получилось загрузить. Записи в телефоне остались прежними.')}
+  try{await replaceAll(j.docs);say(T('Записи загружены из копии.'),()=>replaceAll(old).then(()=>say(T('Прежние записи возвращены.')),()=>say(T('Не получилось вернуть записи.'))))}
+  catch{say(T('Не получилось загрузить. Записи в телефоне остались прежними.'))}
 }
 function nag(){
   const el=$('#nag');if(!el)return;
@@ -98,7 +98,7 @@ function nag(){
   if(n&&!ls.get('dk-first'))ls.set('dk-first',String(Date.now()));
   const from=last||+ls.get('dk-first')||Date.now(),d=Math.floor((Date.now()-from)/864e5);
   el.hidden=!(n&&ch>last&&d>=(last?7:1));
-  $('#nag-t').textContent=last?'Последняя копия записей: '+dmy(ymd(new Date(last)))+'.':'Копии записей ещё нет. Если телефон потеряется, долги пропадут вместе с ним.';
+  $('#nag-t').textContent=last?T('Последняя копия записей: {0}.',dmy(ymd(new Date(last)))):T('Копии записей ещё нет. Если телефон потеряется, долги пропадут вместе с ним.');
 }
 
 /* ---------- установка ---------- */
@@ -110,6 +110,9 @@ document.addEventListener('DOMContentLoaded',()=>{
   $('#p-wa').onchange=e=>{ls.set('dk-wa',e.target.value);fire()};
   $('#b-save').onclick=$('#nag-b').onclick=backup;$('#b-file').onchange=pick;$('#b-yes').onclick=restore;
   opened.then(nag,()=>{});
+  /* календарь и название иконки на выбранном языке */
+  const names=()=>{const ky=lang.ui==='ky';$('#ics').href=ky?'utro-ky.ics':'utro.ics';$('link[rel=manifest]').href=ky?'manifest-ky.webmanifest':'manifest.webmanifest';$('meta[name=apple-mobile-web-app-title]').content=T('Долги')};
+  names();addEventListener('dk-lang',()=>{names();nag();say('')});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)nag()});
   if(app)navigator.storage?.persist?.().catch(()=>{});
   if('serviceWorker'in navigator){

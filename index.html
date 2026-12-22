@@ -135,7 +135,7 @@ button,a,.btn{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .install #guide{display:grid!important;gap:20px;align-content:start;min-height:100vh;padding:calc(32px + env(safe-area-inset-top)) 24px 40px;background:var(--band);color:#fff}
 #guide img{width:88px;height:88px;border-radius:20px;border:2px solid #ffffff55}
 #guide h1{font-size:32px}#guide ol{margin:0;padding-left:1.3em;display:grid;gap:14px;font-size:18px}#guide a{color:#fff}
-#guide .btn{color:#0b4f8a;background:#fff;border-color:#fff;justify-self:start}
+#guide .btn,#guide .pri{color:#0b4f8a;background:#fff;border-color:#fff;justify-self:start}#guide button:not(.pri){background:transparent;color:#fff;border-color:#ffffff99}
 </style>
 <meta name="description" content="Учёт долгов клиентов и напоминания об оплате. Записи хранятся только в вашем телефоне.">
 <meta name="robots" content="noindex">
@@ -143,13 +143,13 @@ button,a,.btn{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 <meta name="apple-mobile-web-app-title" content="Долги"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#0b4f8a">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
-<script src="phone.js"></script>
+<script src="lang.js"></script><script src="phone.js"></script>
 </head>
 <body data-view="today">
 <div id="strip"></div>
-<div id="guide"><img src="icon-180.png" alt=""><h1>Долги клиентов</h1><p>Поставьте приложение на экран телефона. Записи будут храниться в нём, поэтому здесь, в браузере, ничего вводить не нужно.</p>
+<div id="guide"><div class="acts" data-raw><button type="button" data-a="lang" data-l="ky">Кыргызча</button><button type="button" data-a="lang" data-l="ru">Русский</button></div><img src="icon-180.png" alt=""><h1>Долги клиентов</h1><p>Поставьте приложение на экран телефона. Записи будут храниться в нём, поэтому здесь, в браузере, ничего вводить не нужно.</p>
 <ol><li>Откройте эту страницу в Safari.</li><li>Нажмите «Поделиться» (квадрат со стрелкой вверх). Если его не видно, сначала нажмите «…» рядом с адресом.</li><li>Прокрутите список и выберите «На экран “Домой”». Переключатель про веб-приложение оставьте включённым.</li><li>Нажмите «Добавить» и открывайте приложение с иконки.</li></ol>
-<p>Чтобы каждый день в 9:00 телефон напоминал проверить долги, добавьте событие в Календарь.</p><a class="btn" href="utro.ics">Добавить в Календарь</a></div>
+<p>Чтобы каждый день в 9:00 телефон напоминал проверить долги, добавьте событие в Календарь.</p><a class="btn" id="ics" href="utro.ics">Добавить в Календарь</a></div>
 <header class="top"><div class="wrap">
   <div class="bar"><h1>Долги клиентов</h1></div>
   <div class="head">
@@ -176,6 +176,10 @@ button,a,.btn{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   </section>
   <section id="v-client" hidden></section>
   <section id="v-setup" hidden>
+    <div data-raw>
+      <h2>Тил / Язык</h2>
+      <div class="acts" style="margin-top:12px"><button type="button" data-a="lang" data-l="ky">Кыргызча</button><button type="button" data-a="lang" data-l="ru">Русский</button></div>
+    </div>
     <form id="sform">
       <h2>Когда напоминать</h2>
       <div class="three">
@@ -245,8 +249,8 @@ const isDate=s=>/^\d{4}-\d\d-\d\d$/.test(s||'')&&add(s,0)===s;
 const dmy=s=>s.split('-').reverse().join('.');
 const dm=s=>s.slice(0,4)===today().slice(0,4)?dmy(s).slice(0,5):dmy(s);
 const plural=(n,a)=>{const x=Math.abs(n)%100,y=x%10;return x>10&&x<20?a[2]:y===1?a[0]:y>1&&y<5?a[1]:a[2]};
-const days=n=>n+' '+plural(n,['день','дня','дней']);
-const people=n=>n+' '+plural(n,['клиент','клиента','клиентов']);
+const days=(n,l=lang.ui)=>l==='ky'?n+' күн':n+' '+plural(n,['день','дня','дней']);
+const people=n=>lang.ui==='ky'?n+' кардар':n+' '+plural(n,['клиент','клиента','клиентов']);
 const nf=[0,2].map(n=>new Intl.NumberFormat('ru-RU',{minimumFractionDigits:n,maximumFractionDigits:n}));
 const money=x=>nf[Number.isInteger(x)?0:1].format(x)+'\u00a0'+S.cur;
 function amount(s){
@@ -298,6 +302,7 @@ ky_closed:'Саламатсызбы, {имя}!\nТөлөмүңүз кабыл а
 const NUMS=['before','repeat','hard','term'],TPL={soon:'До срока',today:'В день оплаты',over:'Просрочка',strict:'Долгая просрочка'},
 ALLT={...TPL,taken:'После записи долга',paid:'После оплаты части',closed:'Когда долг закрыт'},LANGS={ru:'',ky:'ky_'};
 $('#tpls').innerHTML=Object.entries(LANGS).map(([l,x])=>`<div data-l="${l}" ${l==='ru'?'':'hidden'} style="display:grid;gap:14px">${Object.entries(ALLT).map(([k,n])=>`<label>${n}<textarea id="s-${x+k}" rows="7"></textarea></label>`).join('')}</div>`).join('');
+lang.scan();lang.show();
 let S={...DEF},C=[],db=null,dl=null,loaded=false,cur=null,sDirty=false,restore=null;
 
 /* ---------- расчёт по клиенту: оплаты гасят самые ранние долги ---------- */
@@ -329,22 +334,23 @@ function calc(c,t=today()){
   return k;
 }
 function why(k,t=today()){
-  if(!k.open.length)return k.bal<0?'аванс '+money(-k.bal):'долга нет';
+  if(!k.open.length)return k.bal<0?T('аванс {0}',money(-k.bal)):T('долга нет');
   if(k.pr){
-    if(k.pr<t)return'обещание на '+dm(k.pr)+' не выполнено'+(k.late?', просрочка '+days(k.late):'');
-    return(k.pr===t?'обещание заплатить сегодня':'обещание заплатить '+dm(k.pr));
+    if(k.pr<t)return T('обещание на {0} не выполнено',dm(k.pr))+(k.late?T(', просрочка {0}',days(k.late)):'');
+    return k.pr===t?T('обещание заплатить сегодня'):T('обещание заплатить {0}',dm(k.pr));
   }
   const n=diff(k.eff,t);
-  return n<0?'просрочка '+days(-n)+', срок был '+dm(k.eff):n===0?'срок сегодня':n===1?'срок завтра':'срок '+dm(k.eff)+', через '+days(n);
+  return n<0?T('просрочка {0}, срок был {1}',days(-n),dm(k.eff)):n===0?T('срок сегодня'):n===1?T('срок завтра'):T('срок {0}, через {1}',dm(k.eff),days(n));
 }
-const habit=k=>!k.paidN?'':(k.paidN===1?'Прошлый долг оплачен ':'Обычно платит ')+(k.usual?'на '+days(k.usual)+' позже срока':'вовремя')+(k.paidN>1?' (по '+k.paidN+' долгам)':'');
-const info=k=>(k.bal>0?'Сейчас долг '+money(k.bal)+(k.over?', просрочено '+money(k.over):''):k.bal<0?'Аванс '+money(-k.bal):'Сейчас долга нет')+(k.paidN?'. '+habit(k):'');
-const inLang=(c,key)=>LANGS[c.lang==='ky'||c.lang==='ru'?c.lang:S.lang]+key;
+const habit=k=>!k.paidN?'':k.paidN===1?(k.usual?T('Прошлый долг оплачен на {0} позже срока',days(k.usual)):T('Прошлый долг оплачен вовремя')):k.usual?T('Обычно платит на {0} позже срока (по {1} долгам)',days(k.usual),k.paidN):T('Обычно платит вовремя (по {0} долгам)',k.paidN);
+const info=k=>(k.bal>0?(k.over?T('Сейчас долг {0}, просрочено {1}',money(k.bal),money(k.over)):T('Сейчас долг {0}',money(k.bal))):k.bal<0?T('Аванс {0}',money(-k.bal)):T('Сейчас долга нет'))+(k.paidN?'. '+habit(k):'');
+const langOf=c=>(c.lang==='ky'||c.lang==='ru'?c.lang:S.lang)==='ky'?'ky':'ru';
+const inLang=(c,key)=>LANGS[langOf(c)]+key;
 const tplOf=k=>k.stage==='over'?(k.late>=S.hard?'strict':'over'):k.stage||(k.late?'over':'soon');
 /* o: запись, о которой сообщаем (долг или оплата); без неё это напоминание */
 function text(c,k,key,o){
   const ky=key.startsWith('ky_'),due=k.open[0];
-  const v={'имя':c.name,'сумма':money(o?o.a:k.now||0),'долг':money(Math.max(0,k.bal)),'срок':o?.t==='d'?dmy(o.due):due?dmy(k.pr&&!k.late?k.pr:due.due):'','дней':ky?k.late+' күн':days(k.late),
+  const v={'имя':c.name,'сумма':money(o?o.a:k.now||0),'долг':money(Math.max(0,k.bal)),'срок':o?.t==='d'?dmy(o.due):due?dmy(k.pr&&!k.late?k.pr:due.due):'','дней':days(k.late,ky?'ky':'ru'),
     'товар':o?(o.w||'').trim():k.what||'','всего':k.bal>0&&k.bal!==o?.a?money(k.bal):'','аванс':k.bal<0?money(-k.bal):'','реквизиты':S.req,'магазин':S.shop};
   return S[key].split('\n').filter(l=>![...l.matchAll(/\{([^}]+)\}/g)].some(m=>m[1] in v&&!v[m[1]])).join('\n').replace(/\{([^}]+)\}/g,(m,x)=>x in v?v[x]:m).trim();
 }
@@ -356,7 +362,8 @@ function canNote(id,oid){
 }
 function statement(c,k){
   const ops=[...k.ops].sort((a,b)=>a.d.localeCompare(b.d)||a.at-b.at);
-  return['Сверка на '+dmy(today())+': '+c.name,'',...ops.map(o=>dmy(o.d)+(o.t==='d'?' товар'+(o.w?' ('+o.w+')':'')+': ':' оплата'+(o.w?' ('+o.w+')':'')+': −')+money(o.a)),'',k.bal<0?'Аванс: '+money(-k.bal):'Остаток долга: '+money(k.bal),S.shop].join('\n').trim();
+  const M=(x,...a)=>lang.tr(langOf(c),x,...a),w=o=>o.w?' ('+o.w+')':'';
+  return[M('Сверка на {0}: {1}',dmy(today()),c.name),'',...ops.map(o=>M(o.t==='d'?'{0} товар{1}: {2}':'{0} оплата{1}: −{2}',dmy(o.d),w(o),money(o.a))),'',k.bal<0?M('Аванс: {0}',money(-k.bal)):M('Остаток долга: {0}',money(k.bal)),S.shop].join('\n').trim();
 }
 const wa=(c,t)=>phone.wa(tel(c.phone),t);
 const by=id=>C.find(c=>c.id===id);
@@ -373,40 +380,40 @@ const ERR={quota_exceeded:'В телефоне закончилось место
 let tt;
 function toast(msg,undo){
   const t=$('#toast');t.textContent='';const s=document.createElement('span');s.textContent=msg;t.append(s);
-  if(undo){const b=document.createElement('button');b.textContent='Отменить';b.onclick=()=>{hide();run(undo)};t.append(b)}
+  if(undo){const b=document.createElement('button');b.textContent=T('Отменить');b.onclick=()=>{hide();run(undo)};t.append(b)}
   const hide=()=>{t.classList.remove('on');try{t.hidePopover()}catch{}};
   hide();t.classList.add('on');try{t.showPopover()}catch{}
   clearTimeout(tt);tt=setTimeout(hide,undo?9000:4500);
 }
 async function run(fn,btn){
-  if(!db){toast('Память телефона недоступна. Закройте приложение и откройте снова.');return false}
-  if(!loaded){toast('Записи ещё загружаются. Повторите через несколько секунд.');return false}
+  if(!db){toast(T('Память телефона недоступна. Закройте приложение и откройте снова.'));return false}
+  if(!loaded){toast(T('Записи ещё загружаются. Повторите через несколько секунд.'));return false}
   if(btn)btn.disabled=true;
   try{await fn();return true}
-  catch(e){console.error(e);toast(ERR[e?.code]||'Не сохранилось. Проверьте, есть ли свободное место в телефоне, и повторите.');return false}
+  catch(e){console.error(e);toast(T(ERR[e?.code]||'Не сохранилось. Проверьте, есть ли свободное место в телефоне, и повторите.'));return false}
   finally{if(btn)btn.disabled=false}
 }
 const ref=id=>db.doc('clients/'+id);
 const bare=({id,...c})=>JSON.parse(JSON.stringify(c));
 async function mark(id,ch){
   const r=uid();
-  if(await run(()=>ref(id).update({rem:{[r]:{d:today(),ch,at:Date.now()}}}))){pend.set(id,false);draw();toast('Напоминание отмечено',()=>ref(id).update({rem:{[r]:null}}))}
+  if(await run(()=>ref(id).update({rem:{[r]:{d:today(),ch,at:Date.now()}}}))){pend.set(id,false);draw();toast(T('Напоминание отмечено'),()=>ref(id).update({rem:{[r]:null}}))}
 }
 
 /* ---------- экраны ---------- */
-const btnW=(c,t,cls='pri',label='Напомнить в WhatsApp')=>tel(c.phone)?`<a class="btn ${cls}" data-a="wa" data-id="${esc(c.id)}" href="${esc(wa(c,t))}" target="_blank" rel="noopener">${label}</a>`:`<button data-a="client" data-id="${esc(c.id)}">${c.phone?'Исправить номер':'Добавить номер'}</button>`;
-const ask=c=>`<div class="ask"><span>Сообщение в WhatsApp ушло?</span><button class="pri" data-a="sent" data-id="${esc(c.id)}">Да, отметить</button><button data-a="unsent" data-id="${esc(c.id)}">Нет</button></div>`;
+const btnW=(c,t,cls='pri',label=T('Напомнить в WhatsApp'))=>tel(c.phone)?`<a class="btn ${cls}" data-a="wa" data-id="${esc(c.id)}" href="${esc(wa(c,t))}" target="_blank" rel="noopener">${label}</a>`:`<button data-a="client" data-id="${esc(c.id)}">${c.phone?T('Исправить номер'):T('Добавить номер')}</button>`;
+const ask=c=>`<div class="ask"><span>${T('Сообщение в WhatsApp ушло?')}</span><button class="pri" data-a="sent" data-id="${esc(c.id)}">${T('Да, отметить')}</button><button data-a="unsent" data-id="${esc(c.id)}">${T('Нет')}</button></div>`;
 
 function draw(){
   const t=today(),L=C.map(c=>({c,k:calc(c,t)}));
   const owe=L.filter(x=>x.k.bal>0),tot=r2(owe.reduce((s,x)=>s+x.k.bal,0)),over=r2(L.reduce((s,x)=>s+x.k.over,0));
   $('#total').textContent=money(tot);
-  $('#sub').textContent=!loaded?'\u00a0':owe.length?people(owe.length)+(over?', просрочено '+money(over):', просрочки нет'):'Долгов нет';
-  const A=[['В срок',0,'--ok'],['До 7 дней',0,'--r1'],['8–30 дней',0,'--r2'],['Больше 30 дней',0,'--r3']];
+  $('#sub').textContent=!loaded?'\u00a0':owe.length?(over?T('{0}, просрочено {1}',people(owe.length),money(over)):T('{0}, просрочки нет',people(owe.length))):T('Долгов нет');
+  const A=[[T('В срок'),0,'--ok'],[T('Просрочка до 7 дней'),0,'--r1'],[T('8–30 дней'),0,'--r2'],[T('Больше 30 дней'),0,'--r3']];
   for(const x of L)for(const d of x.k.open){const n=diff(t,d.due);A[n<=0?0:n<=7?1:n<=30?2:3][1]+=d.rem}
   const S1=A.reduce((s,a)=>s+a[1],0);
   $('#aging').hidden=!S1;
-  if(S1)$('#aging').innerHTML='<div class="track" aria-hidden="true">'+A.map(a=>`<i style="width:${a[1]/S1*100}%;background:var(${a[2]})"></i>`).join('')+'</div><ul class="wrap">'+A.map((a,i)=>`<li><b>${esc(money(r2(a[1])))}</b><i style="background:var(${a[2]})"></i>${i===1?'Просрочка до 7 дней':a[0]}</li>`).join('')+'</ul>';
+  if(S1)$('#aging').innerHTML='<div class="track" aria-hidden="true">'+A.map(a=>`<i style="width:${a[1]/S1*100}%;background:var(${a[2]})"></i>`).join('')+'</div><ul class="wrap">'+A.map(a=>`<li><b>${esc(money(r2(a[1])))}</b><i style="background:var(${a[2]})"></i>${a[0]}</li>`).join('')+'</ul>';
   $('#names').innerHTML=C.map(c=>`<option value="${esc(c.name)}">`).join('');
   drawToday(L,t);drawList(L);drawClient();
 }
@@ -414,71 +421,71 @@ function draw(){
 function drawToday(L,t){
   const el=$('#v-today');
   if(!loaded){el.innerHTML='';return}
-  if(!C.length){el.innerHTML=`<div class="empty"><h2>Записей пока нет</h2><p>Запишите, кто взял товар в долг, на какую сумму и до какого числа. Когда подойдёт срок, клиент появится здесь с готовым сообщением для WhatsApp.</p><div class="acts"><button class="pri" data-a="debt">Записать первый долг</button><a class="btn" href="#setup-page" data-a="to-import">Перенести из Excel</a></div></div>`;return}
+  if(!C.length){el.innerHTML=`<div class="empty"><h2>${T('Записей пока нет')}</h2><p>${T('Запишите, кто взял товар в долг, на какую сумму и до какого числа. Когда подойдёт срок, клиент появится здесь с готовым сообщением для WhatsApp.')}</p><div class="acts"><button class="pri" data-a="debt">${T('Записать первый долг')}</button><a class="btn" href="#setup-page" data-a="to-import">${T('Перенести из Excel')}</a></div></div>`;return}
   const Q=L.filter(x=>x.k.need||(pend.has(x.c.id)&&x.k.open.length)).sort((a,b)=>b.k.late-a.k.late||a.k.eff.localeCompare(b.k.eff)||b.k.now-a.k.now);
   const P=L.filter(x=>x.k.plan&&!x.k.need&&x.k.open.length).sort((a,b)=>a.k.plan.localeCompare(b.k.plan)).slice(0,12);
-  el.innerHTML=(Q.length?`<h2>Напомнить сегодня: ${Q.length}</h2><p class="muted">К оплате ${esc(money(r2(Q.reduce((s,x)=>s+x.k.now,0))))}</p>`:`<h2>На сегодня напоминаний нет</h2><p class="muted">${P.length?'Следующее '+dm(P[0].k.plan)+'.':'Открытых долгов с напоминанием нет.'}</p>`)
+  el.innerHTML=(Q.length?`<h2>${T('Напомнить сегодня: {0}',Q.length)}</h2><p class="muted">${esc(T('К оплате {0}',money(r2(Q.reduce((s,x)=>s+x.k.now,0)))))}</p>`:`<h2>${T('На сегодня напоминаний нет')}</h2><p class="muted">${P.length?T('Следующее {0}.',dm(P[0].k.plan)):T('Открытых долгов с напоминанием нет.')}</p>`)
   +Q.map(({c,k})=>`<article class="q"><a class="name" href="#c-${esc(c.id)}">${esc(c.name)}</a><div class="sum n">${esc(money(k.now))}</div>
-  <p class="why"><span class="${k.stage==='over'?'red':''}">${esc(why(k,t))}</span>${k.what?`<br><span class="muted">${esc(k.what)}</span>`:''}${k.rem[0]?`<br><span class="muted small">Прошлое напоминание ${dm(k.rem[0].d)}</span>`:''}</p>
-  ${pend.has(c.id)?ask(c):`<div class="acts">${btnW(c,text(c,k,inLang(c,tplOf(k))))}<button data-a="msg" data-id="${esc(c.id)}">Текст</button><button data-a="pay" data-id="${esc(c.id)}">Оплата</button><button data-a="promise" data-id="${esc(c.id)}">Обещание</button></div>`}</article>`).join('')
-  +(P.length?`<div class="plan"><h3>Дальше по плану</h3><ul class="rows">${P.map(({c,k})=>`<li><a class="row" href="#c-${esc(c.id)}"><span><b>${esc(c.name)}</b><small>напомнить ${dm(k.plan)}; ${esc(why(k,t))}</small></span><span class="n">${esc(money(k.now))}</span></a></li>`).join('')}</ul></div>`:'');
+  <p class="why"><span class="${k.stage==='over'?'red':''}">${esc(why(k,t))}</span>${k.what?`<br><span class="muted">${esc(k.what)}</span>`:''}${k.rem[0]?`<br><span class="muted small">${T('Прошлое напоминание {0}',dm(k.rem[0].d))}</span>`:''}</p>
+  ${pend.has(c.id)?ask(c):`<div class="acts">${btnW(c,text(c,k,inLang(c,tplOf(k))))}<button data-a="msg" data-id="${esc(c.id)}">${T('Текст')}</button><button data-a="pay" data-id="${esc(c.id)}">${T('Оплата')}</button><button data-a="promise" data-id="${esc(c.id)}">${T('Обещание')}</button></div>`}</article>`).join('')
+  +(P.length?`<div class="plan"><h3>${T('Дальше по плану')}</h3><ul class="rows">${P.map(({c,k})=>`<li><a class="row" href="#c-${esc(c.id)}"><span><b>${esc(c.name)}</b><small>${esc(T('напомнить {0}; {1}',dm(k.plan),why(k,t)))}</small></span><span class="n">${esc(money(k.now))}</span></a></li>`).join('')}</ul></div>`:'');
 }
 
 function drawList(L){
   const q=norm($('#find').value),qd=q.replace(/\D/g,''),f=$('#filter').value,s=$('#sort').value;
   let R=L.filter(({c,k})=>q?norm(c.name).includes(q)||(qd.length>2&&(String(c.phone||'').replace(/\D/g,'').includes(qd)||tel(c.phone).includes(qd.replace(/^0/,''))))||norm(c.note).includes(q)||k.ops.some(o=>norm(o.w).includes(q)):f==='all'||(f==='owe'?k.bal>0:f==='over'?k.over>0:k.bal<=0));
   R.sort((a,b)=>(s==='sum'?b.k.bal-a.k.bal:s==='late'?b.k.late-a.k.late||b.k.bal-a.k.bal:0)||a.c.name.localeCompare(b.c.name,'ru'));
-  $('#clist').innerHTML=R.map(({c,k})=>`<li><a class="row" href="#c-${esc(c.id)}"><span><b>${esc(c.name)}</b><small class="${k.stage==='over'?'red':''}">${esc(why(k))}${c.mute?', без напоминаний':''}</small></span><span class="n">${esc(money(k.bal))}</span></a></li>`).join('')||`<li><p class="muted" style="padding-block:16px">${q?'Никого не нашлось.':loaded?'В этом списке пусто.':''}</p></li>`;
+  $('#clist').innerHTML=R.map(({c,k})=>`<li><a class="row" href="#c-${esc(c.id)}"><span><b>${esc(c.name)}</b><small class="${k.stage==='over'?'red':''}">${esc(why(k))}${c.mute?T(', без напоминаний'):''}</small></span><span class="n">${esc(money(k.bal))}</span></a></li>`).join('')||`<li><p class="muted" style="padding-block:16px">${q?T('Никого не нашлось.'):loaded?T('В этом списке пусто.'):''}</p></li>`;
 }
 
 function drawClient(){
   const el=$('#v-client');if(document.body.dataset.view!=='client')return;
   const c=by(cur);
-  if(!c){el.innerHTML=loaded?'<p>Такого клиента нет. <a href="#clients">Все клиенты</a></p>':'';return}
+  if(!c){el.innerHTML=loaded?`<p>${T('Такого клиента нет.')} <a href="#clients">${T('Все клиенты')}</a></p>`:'';return}
   const k=calc(c),id=esc(c.id),n=tel(c.phone),ops=[...k.ops].sort((a,b)=>b.d.localeCompare(a.d)||b.at-a.at),t=today();
-  el.innerHTML=`<p><a href="#clients">Все клиенты</a></p>
-  <div class="card"><div><h2>${esc(c.name)}</h2><p>${c.phone?(n?`<a href="tel:+${n}">+${n}</a>`:`<span class="red">${esc(c.phone)}: номер не распознан</span>`):'<span class="muted">Телефон не указан</span>'}</p><p class="${k.stage==='over'?'red':'muted'}">${esc(why(k))}${c.mute?', напоминания выключены':''}</p>${k.paidN?`<p class="muted">${esc(habit(k))}</p>`:''}</div>
-  <div><div class="sum">${esc(money(Math.abs(k.bal)))}</div><p class="muted">${k.bal<0?'аванс клиента':'долг'}${c.limit?', лимит '+esc(money(c.limit)):''}</p></div></div>
+  el.innerHTML=`<p><a href="#clients">${T('Все клиенты')}</a></p>
+  <div class="card"><div><h2>${esc(c.name)}</h2><p>${c.phone?(n?`<a href="tel:+${n}">+${n}</a>`:`<span class="red">${esc(T('{0}: номер не распознан',c.phone))}</span>`):`<span class="muted">${T('Телефон не указан')}</span>`}</p><p class="${k.stage==='over'?'red':'muted'}">${esc(why(k))}${c.mute?T(', напоминания выключены'):''}</p>${k.paidN?`<p class="muted">${esc(habit(k))}</p>`:''}</div>
+  <div><div class="sum">${esc(money(Math.abs(k.bal)))}</div><p class="muted">${k.bal<0?T('аванс клиента'):T('долг')}${c.limit?esc(T(', лимит {0}',money(c.limit))):''}</p></div></div>
   ${c.note?`<p class="note">${esc(c.note)}</p>`:''}
   ${pend.has(c.id)?ask(c)+'<br>':''}
-  <div class="acts">${k.open.length?`<button class="pri" data-a="msg" data-id="${id}">Напомнить</button>`:''}<button data-a="debt" data-id="${id}">Записать долг</button><button data-a="pay" data-id="${id}">Записать оплату</button>${k.open.length?`<button data-a="promise" data-id="${id}">Обещание</button>`:''}${ops.length?`<button data-a="stmt" data-id="${id}">Сверка</button>`:''}<button data-a="client" data-id="${id}">Изменить</button></div>
-  <div class="cols"><div><h3>Операции</h3>${ops.length?`<ul class="rows">${ops.map(o=>{const d=k.debts.find(x=>x.id===o.id);const late=d&&d.rem>0&&d.due<t;
-    return`<li><button class="row" data-a="${o.t==='d'?'debt':'pay'}" data-id="${id}" data-op="${esc(o.id)}"><span><b>${esc(o.t==='d'?(o.w||'Товар в долг'):'Оплата')}</b><small class="${late?'red':''}">${dm(o.d)}${o.t==='p'?(o.w?', '+esc(o.w):''):d.rem===0?', оплачено':', срок '+dm(o.due)+(d.rem<o.a?', осталось '+esc(money(d.rem)):'')}</small></span><span class="n">${o.t==='d'?'':'−'}${esc(money(o.a))}</span></button></li>`}).join('')}</ul>`:'<p class="muted">Пока ничего не записано.</p>'}</div>
-  <div><h3>Напоминания</h3>${k.rem.length?`<ul class="rows">${k.rem.slice(0,20).map(r=>`<li><div class="row"><span>${dmy(r.d)}</span><span class="muted">${esc({wa:'WhatsApp',copy:'другим способом',call:'звонок'}[r.ch]||'')}</span></div></li>`).join('')}</ul>`:'<p class="muted">Ещё не напоминали.</p>'}${k.plan&&!k.need?`<p class="small muted" style="margin-top:10px">Следующее ${dm(k.plan)}</p>`:''}</div></div>`;
+  <div class="acts">${k.open.length?`<button class="pri" data-a="msg" data-id="${id}">${T('Напомнить')}</button>`:''}<button data-a="debt" data-id="${id}">${T('Записать долг')}</button><button data-a="pay" data-id="${id}">${T('Записать оплату')}</button>${k.open.length?`<button data-a="promise" data-id="${id}">${T('Обещание')}</button>`:''}${ops.length?`<button data-a="stmt" data-id="${id}">${T('Сверка')}</button>`:''}<button data-a="client" data-id="${id}">${T('Изменить')}</button></div>
+  <div class="cols"><div><h3>${T('Операции')}</h3>${ops.length?`<ul class="rows">${ops.map(o=>{const d=k.debts.find(x=>x.id===o.id);const late=d&&d.rem>0&&d.due<t;
+    return`<li><button class="row" data-a="${o.t==='d'?'debt':'pay'}" data-id="${id}" data-op="${esc(o.id)}"><span><b>${esc(o.t==='d'?(o.w||T('Товар в долг')):T('Оплата'))}</b><small class="${late?'red':''}">${dm(o.d)}${o.t==='p'?(o.w?', '+esc(o.w):''):d.rem===0?T(', оплачено'):T(', срок {0}',dm(o.due))+(d.rem<o.a?esc(T(', осталось {0}',money(d.rem))):'')}</small></span><span class="n">${o.t==='d'?'':'−'}${esc(money(o.a))}</span></button></li>`}).join('')}</ul>`:`<p class="muted">${T('Пока ничего не записано.')}</p>`}</div>
+  <div><h3>${T('Напоминания')}</h3>${k.rem.length?`<ul class="rows">${k.rem.slice(0,20).map(r=>`<li><div class="row"><span>${dmy(r.d)}</span><span class="muted">${esc({wa:'WhatsApp',copy:T('другим способом'),call:T('звонок')}[r.ch]||'')}</span></div></li>`).join('')}</ul>`:`<p class="muted">${T('Ещё не напоминали.')}</p>`}${k.plan&&!k.need?`<p class="small muted" style="margin-top:10px">${T('Следующее {0}',dm(k.plan))}</p>`:''}</div></div>`;
 }
 
 /* ---------- окна ---------- */
 const dlg=$('#dlg');let D=null;
 const val=i=>$('#'+i)?.value.trim()??'';
-const foot=(label,del)=>`<div class="foot"><button class="pri" id="f-ok">${label}</button><button type="button" data-a="close">Отмена</button>${del?`<button type="button" class="link danger" data-a="${del}">Удалить</button>`:''}</div>`;
-const who=(c,o)=>c?'':`<div><label for="f-who">Клиент</label><input id="f-who" list="names" autocomplete="off" required><p class="hint" id="h-who"></p></div>${o?'<div id="newtel" hidden><label for="f-tel">Телефон нового клиента</label><input id="f-tel" inputmode="tel" autocomplete="off"><p class="hint" id="h-tel"></p></div>':''}`;
-const sumF=v=>`<div><label for="f-sum">Сумма, ${esc(S.cur)}</label><input id="f-sum" inputmode="decimal" autocomplete="off" required value="${v??''}"><p class="hint" id="h-sum"></p></div>`;
+const foot=(label,del)=>`<div class="foot"><button class="pri" id="f-ok">${label}</button><button type="button" data-a="close">${T('Отмена')}</button>${del?`<button type="button" class="link danger" data-a="${del}">${T('Удалить')}</button>`:''}</div>`;
+const who=(c,o)=>c?'':`<div><label for="f-who">${T('Клиент')}</label><input id="f-who" list="names" autocomplete="off" required><p class="hint" id="h-who"></p></div>${o?`<div id="newtel" hidden><label for="f-tel">${T('Телефон нового клиента')}</label><input id="f-tel" inputmode="tel" autocomplete="off"><p class="hint" id="h-tel"></p></div>`:''}`;
+const sumF=v=>`<div><label for="f-sum">${esc(T('Сумма, {0}',S.cur))}</label><input id="f-sum" inputmode="decimal" autocomplete="off" required value="${v??''}"><p class="hint" id="h-sum"></p></div>`;
 
 const FORMS={
-  debt(c,o){return`<h3>${o?'Долг':'Записать долг'}${c?': '+esc(c.name):''}</h3><form>${c&&!o?'<p class="hint" id="h-who" style="margin:-10px 0 0"></p>':''}${who(c,1)}${sumF(o?.a)}
-    <label>За что<input id="f-what" autocomplete="off" placeholder="Колодки, фильтр" value="${esc(o?.w)}"></label>
-    <div class="two"><label>Дата<input id="f-date" type="date" required value="${o?.d||today()}"></label><label>Оплатить до<input id="f-due" type="date" required value="${o?.due||add(today(),S.term)}"></label></div>
-    <div class="chips">${[7,14,30].map(n=>`<button type="button" data-a="plus" data-n="${n}">${days(n)}</button>`).join('')}</div>${foot('Сохранить',o&&'delop')}</form>`},
-  pay(c,o){return`<h3>${o?'Оплата':'Записать оплату'}${c?': '+esc(c.name):''}</h3><form>${who(c)}${sumF(o?.a)}
-    <div class="chips" id="full" ${c&&calc(c).bal>0&&!o?'':'hidden'}><button type="button" data-a="full">Весь долг</button></div>
-    <div class="two"><label>Дата<input id="f-date" type="date" required value="${o?.d||today()}"></label><label>Как оплачено<input id="f-what" autocomplete="off" placeholder="Наличные, перевод" value="${esc(o?.w)}"></label></div>${foot('Сохранить',o&&'delop')}</form>`},
-  promise(c){return`<h3>Обещание: ${esc(c.name)}</h3><form><label>Когда обещали заплатить<input id="f-date" type="date" required min="${today()}" value="${c.promise>=today()?c.promise:add(today(),3)}"></label><p class="small muted">До этого дня напоминаний не будет.</p>${foot('Сохранить',c.promise&&'delpromise')}</form>`},
-  client(c){return`<h3>${c?'Клиент':'Новый клиент'}</h3><form><label>Имя<input id="f-name" required autocomplete="off" value="${esc(c?.name)}"></label>
-    <div><label for="f-tel">Телефон</label><input id="f-tel" inputmode="tel" autocomplete="off" value="${esc(c?.phone)}"><p class="hint" id="h-tel"></p></div>
-    <label>Лимит долга, ${esc(S.cur)}<input id="f-limit" inputmode="decimal" autocomplete="off" placeholder="Без лимита" value="${esc(c?.limit||'')}"></label>
-    <label>Язык сообщений<select id="f-lang">${[['','Как в настройке'],['ru','Русский'],['ky','Кыргызча']].map(([v,n])=>`<option value="${v}" ${(c?.lang||'')===v?'selected':''}>${n}</option>`).join('')}</select></label>
-    <label>Заметка<textarea id="f-note" rows="3" style="min-height:80px" placeholder="Машина, адрес, договорённости">${esc(c?.note)}</textarea></label>
-    <label class="check"><input id="f-mute" type="checkbox" ${c?.mute?'checked':''}>Не напоминать этому клиенту</label>${foot('Сохранить',c&&'delclient')}</form>`},
-  msg(c){const k=calc(c),key=inLang(c,tplOf(k));return`<h3>Напоминание: ${esc(c.name)}</h3><form><label>Текст<select id="f-tpl">${Object.entries(LANGS).map(([l,x])=>`<optgroup label="${l==='ru'?'Русский':'Кыргызча'}">${Object.entries(TPL).map(([i,n])=>`<option value="${x+i}" ${x+i===key?'selected':''}>${n}</option>`).join('')}</optgroup>`).join('')}</select></label>
-    <textarea id="f-text" rows="9" aria-label="Сообщение">${esc(text(c,k,key))}</textarea>
-    <div class="foot">${btnW(c,text(c,k,key),'pri','Открыть WhatsApp')}<button type="button" data-a="copy">Скопировать</button><button type="button" data-a="called">Уже напомнили</button><button type="button" class="link" data-a="close">Закрыть</button></div></form>`},
-  note(c,o){const k=calc(c),m=text(c,k,inLang(c,noteKey(k,o)),o);return`<h3>${o.t==='d'?'Долг сохранён':'Оплата сохранена'}. Сообщить клиенту?</h3><form><textarea id="f-text" rows="8" aria-label="Сообщение для ${esc(c.name)}">${esc(m)}</textarea>
-    <div class="foot"><a class="btn pri" data-a="wanote" href="${esc(wa(c,m))}" target="_blank" rel="noopener">Открыть WhatsApp</a><button type="button" data-a="close">Не сообщать</button></div></form>`},
-  stmt(c){const s=statement(c,calc(c));return`<h3>Сверка: ${esc(c.name)}</h3><form><textarea id="f-text" rows="12" aria-label="Сверка">${esc(s)}</textarea>
-    <div class="foot">${tel(c.phone)?`<a class="btn pri" id="f-wa" href="${esc(wa(c,s))}" target="_blank" rel="noopener">Открыть WhatsApp</a>`:''}<button type="button" data-a="copy">Скопировать</button><button type="button" class="link" data-a="close">Закрыть</button></div></form>`}
+  debt(c,o){return`<h3>${o?T('Долг'):T('Записать долг')}${c?': '+esc(c.name):''}</h3><form>${c&&!o?'<p class="hint" id="h-who" style="margin:-10px 0 0"></p>':''}${who(c,1)}${sumF(o?.a)}
+    <label>${T('За что')}<input id="f-what" autocomplete="off" placeholder="${T('Колодки, фильтр')}" value="${esc(o?.w)}"></label>
+    <div class="two"><label>${T('Дата')}<input id="f-date" type="date" required value="${o?.d||today()}"></label><label>${T('Оплатить до')}<input id="f-due" type="date" required value="${o?.due||add(today(),S.term)}"></label></div>
+    <div class="chips">${[7,14,30].map(n=>`<button type="button" data-a="plus" data-n="${n}">${days(n)}</button>`).join('')}</div>${foot(T('Сохранить'),o&&'delop')}</form>`},
+  pay(c,o){return`<h3>${o?T('Оплата'):T('Записать оплату')}${c?': '+esc(c.name):''}</h3><form>${who(c)}${sumF(o?.a)}
+    <div class="chips" id="full" ${c&&calc(c).bal>0&&!o?'':'hidden'}><button type="button" data-a="full">${T('Весь долг')}</button></div>
+    <div class="two"><label>${T('Дата')}<input id="f-date" type="date" required value="${o?.d||today()}"></label><label>${T('Как оплачено')}<input id="f-what" autocomplete="off" placeholder="${T('Наличные, перевод')}" value="${esc(o?.w)}"></label></div>${foot(T('Сохранить'),o&&'delop')}</form>`},
+  promise(c){return`<h3>${T('Обещание')}: ${esc(c.name)}</h3><form><label>${T('Когда обещали заплатить')}<input id="f-date" type="date" required min="${today()}" value="${c.promise>=today()?c.promise:add(today(),3)}"></label><p class="small muted">${T('До этого дня напоминаний не будет.')}</p>${foot(T('Сохранить'),c.promise&&'delpromise')}</form>`},
+  client(c){return`<h3>${c?T('Клиент'):T('Новый клиент')}</h3><form><label>${T('Имя')}<input id="f-name" required autocomplete="off" value="${esc(c?.name)}"></label>
+    <div><label for="f-tel">${T('Телефон')}</label><input id="f-tel" inputmode="tel" autocomplete="off" value="${esc(c?.phone)}"><p class="hint" id="h-tel"></p></div>
+    <label>${esc(T('Лимит долга, {0}',S.cur))}<input id="f-limit" inputmode="decimal" autocomplete="off" placeholder="${T('Без лимита')}" value="${esc(c?.limit||'')}"></label>
+    <label>${T('Язык сообщений')}<select id="f-lang">${[['',T('Как в настройке')],['ru',T('Русский')],['ky',T('Кыргызча')]].map(([v,n])=>`<option value="${v}" ${(c?.lang||'')===v?'selected':''}>${n}</option>`).join('')}</select></label>
+    <label>${T('Заметка')}<textarea id="f-note" rows="3" style="min-height:80px" placeholder="${T('Машина, адрес, договорённости')}">${esc(c?.note)}</textarea></label>
+    <label class="check"><input id="f-mute" type="checkbox" ${c?.mute?'checked':''}>${T('Не напоминать этому клиенту')}</label>${foot(T('Сохранить'),c&&'delclient')}</form>`},
+  msg(c){const k=calc(c),key=inLang(c,tplOf(k));return`<h3>${T('Напоминание')}: ${esc(c.name)}</h3><form><label>${T('Текст')}<select id="f-tpl">${Object.entries(LANGS).map(([l,x])=>`<optgroup label="${l==='ru'?T('Русский'):T('Кыргызча')}">${Object.entries(TPL).map(([i,n])=>`<option value="${x+i}" ${x+i===key?'selected':''}>${T(n)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+    <textarea id="f-text" rows="9" aria-label="${T('Сообщение')}">${esc(text(c,k,key))}</textarea>
+    <div class="foot">${btnW(c,text(c,k,key),'pri',T('Открыть WhatsApp'))}<button type="button" data-a="copy">${T('Скопировать')}</button><button type="button" data-a="called">${T('Уже напомнили')}</button><button type="button" class="link" data-a="close">${T('Закрыть')}</button></div></form>`},
+  note(c,o){const k=calc(c),m=text(c,k,inLang(c,noteKey(k,o)),o);return`<h3>${o.t==='d'?T('Долг сохранён. Сообщить клиенту?'):T('Оплата сохранена. Сообщить клиенту?')}</h3><form><textarea id="f-text" rows="8" aria-label="${esc(T('Сообщение для {0}',c.name))}">${esc(m)}</textarea>
+    <div class="foot"><a class="btn pri" data-a="wanote" href="${esc(wa(c,m))}" target="_blank" rel="noopener">${T('Открыть WhatsApp')}</a><button type="button" data-a="close">${T('Не сообщать')}</button></div></form>`},
+  stmt(c){const s=statement(c,calc(c));return`<h3>${T('Сверка')}: ${esc(c.name)}</h3><form><textarea id="f-text" rows="12" aria-label="${T('Сверка')}">${esc(s)}</textarea>
+    <div class="foot">${tel(c.phone)?`<a class="btn pri" id="f-wa" href="${esc(wa(c,s))}" target="_blank" rel="noopener">${T('Открыть WhatsApp')}</a>`:''}<button type="button" data-a="copy">${T('Скопировать')}</button><button type="button" class="link" data-a="close">${T('Закрыть')}</button></div></form>`}
 };
 function openDlg(kind,id,op){
-  if(!loaded){toast(db?'Записи ещё загружаются.':'Память телефона недоступна. Закройте приложение и откройте снова.');return}
+  if(!loaded){toast(db?T('Записи ещё загружаются.'):T('Память телефона недоступна. Закройте приложение и откройте снова.'));return}
   const c=id?by(id):null,o=op?c?.ops?.[op]:null;
   if(id&&!c||op&&!o)return;
   D={kind,id,op};dlg.innerHTML=FORMS[kind](c,o);
@@ -494,14 +501,14 @@ dlg.addEventListener('click',e=>{if(e.target===dlg){const r=dlg.getBoundingClien
 function hints(){
   if(!D)return;
   const c=D.id?by(D.id):byName(val('f-who')),k=c&&calc(c);
-  if($('#h-who')){$('#h-who').textContent=c?(D.kind==='debt'?info(k):k.bal>0?'Сейчас долг '+money(k.bal):why(k)):val('f-who')?(D.kind==='debt'?'Новый клиент':'Такого клиента нет'):'';$('#h-who').classList.toggle('red',D.kind==='debt'&&!!k?.over);
+  if($('#h-who')){$('#h-who').textContent=c?(D.kind==='debt'?info(k):k.bal>0?T('Сейчас долг {0}',money(k.bal)):why(k)):val('f-who')?(D.kind==='debt'?T('Новый клиент'):T('Такого клиента нет')):'';$('#h-who').classList.toggle('red',D.kind==='debt'&&!!k?.over);
     if($('#newtel'))$('#newtel').hidden=!!c||!val('f-who');
     if($('#full'))$('#full').hidden=!(k&&k.bal>0)}
-  if($('#h-sum')){const a=amount(val('f-sum'));let h=val('f-sum')?(a>0?money(a):'Введите сумму цифрами'):'';
-    if(a>0&&D.kind==='debt'&&c?.limit&&!D.op&&k.bal+a>c.limit)h+=', будет выше лимита '+money(c.limit);
-    if(a>0&&D.kind==='pay'&&k&&!D.op)h+=a>k.bal?', аванс '+money(r2(a-Math.max(0,k.bal))):', останется '+money(r2(k.bal-a));
+  if($('#h-sum')){const a=amount(val('f-sum'));let h=val('f-sum')?(a>0?money(a):T('Введите сумму цифрами')):'';
+    if(a>0&&D.kind==='debt'&&c?.limit&&!D.op&&k.bal+a>c.limit)h+=T(', будет выше лимита {0}',money(c.limit));
+    if(a>0&&D.kind==='pay'&&k&&!D.op)h+=a>k.bal?T(', аванс {0}',money(r2(a-Math.max(0,k.bal)))):T(', останется {0}',money(r2(k.bal-a)));
     $('#h-sum').textContent=h}
-  if($('#h-tel')){const p=val('f-tel'),n=tel(p);$('#h-tel').textContent=p?(n?'WhatsApp: +'+n:'Укажите номер с кодом страны'):''}
+  if($('#h-tel')){const p=val('f-tel'),n=tel(p);$('#h-tel').textContent=p?(n?'WhatsApp: +'+n:T('Укажите номер с кодом страны')):''}
 }
 dlg.addEventListener('input',e=>{
   hints();const c=D?.id&&by(D.id);if(!c)return;
@@ -518,23 +525,23 @@ dlg.addEventListener('submit',async e=>{
     if(!isDate(d))return;
     if(!c&&(kind==='pay'||!name)){$('#f-who').focus();return hints()}
     const o={t:kind==='debt'?'d':'p',a,d,w:val('f-what'),at:op?c.ops[op].at||Date.now():Date.now()};
-    if(kind==='debt'){o.due=val('f-due');if(!isDate(o.due))return;if(o.due<d){toast('Срок оплаты раньше даты долга');return}}
+    if(kind==='debt'){o.due=val('f-due');if(!isDate(o.due))return;if(o.due<d){toast(T('Срок оплаты раньше даты долга'));return}}
     const oid=op||uid(),old=op&&JSON.parse(JSON.stringify(c.ops[op]));
     if(c){const cid=c.id,p=c.promise||null,patch={ops:{[oid]:o}};
       if(kind==='pay'&&p&&calc({...c,ops:{...c.ops,[oid]:o}}).bal<=0)patch.promise=null;
       ok=await run(()=>ref(cid).update(patch),b);
-      if(ok){if(kind==='pay')pend.set(cid,false);done(cid,oid,kind==='debt'?'Долг сохранён':'Оплата сохранена',()=>ref(cid).update({ops:{[oid]:old||null},promise:p}))}
+      if(ok){if(kind==='pay')pend.set(cid,false);done(cid,oid,kind==='debt'?T('Долг сохранён'):T('Оплата сохранена'),()=>ref(cid).update({ops:{[oid]:old||null},promise:p}))}
     }else{const cid=uid();ok=await run(()=>ref(cid).set({name,phone:val('f-tel'),note:'',created:Date.now(),promise:null,mute:false,limit:0,ops:{[oid]:o},rem:{}}),b);
-      if(ok)done(cid,oid,'Долг сохранён',()=>ref(cid).delete())}
+      if(ok)done(cid,oid,T('Долг сохранён'),()=>ref(cid).delete())}
   }
   if(kind==='promise'){const d=val('f-date'),p=by(id).promise||null;if(!isDate(d)||d<today())return;
-    if(await run(()=>ref(id).update({promise:d}),b)){pend.set(id,false);closeDlg();draw();toast('Обещание записано',()=>ref(id).update({promise:p}))}}
+    if(await run(()=>ref(id).update({promise:d}),b)){pend.set(id,false);closeDlg();draw();toast(T('Обещание записано'),()=>ref(id).update({promise:p}))}}
   if(kind==='client'){
     const name=val('f-name').replace(/\s+/g,' '),x=byName(name),lim=val('f-limit')?amount(val('f-limit')):0;
-    if(!name)return;if(x&&x.id!==id){toast('Клиент с таким именем уже есть');return}
-    if(Number.isNaN(lim)){$('#f-limit').focus();toast('Лимит введите цифрами');return}
+    if(!name)return;if(x&&x.id!==id){toast(T('Клиент с таким именем уже есть'));return}
+    if(Number.isNaN(lim)){$('#f-limit').focus();toast(T('Лимит введите цифрами'));return}
     const data={name,phone:val('f-tel'),note:val('f-note'),limit:lim,lang:val('f-lang'),mute:$('#f-mute').checked},nid=id||uid();
-    if(await run(()=>id?ref(id).update(data):ref(nid).set({...data,created:Date.now(),promise:null,ops:{},rem:{}}),b)){closeDlg();if(!id)location.hash='c-'+nid;toast('Клиент сохранён')}
+    if(await run(()=>id?ref(id).update(data):ref(nid).set({...data,created:Date.now(),promise:null,ops:{},rem:{}}),b)){closeDlg();if(!id)location.hash='c-'+nid;toast(T('Клиент сохранён'))}
   }
 });
 
@@ -543,27 +550,27 @@ const ACT={
   debt:d=>openDlg('debt',d.id,d.op),pay:d=>openDlg('pay',d.id,d.op),client:d=>openDlg('client',d.id),
   promise:d=>openDlg('promise',d.id),msg:d=>openDlg('msg',d.id),stmt:d=>openDlg('stmt',d.id),close:closeDlg,
   wa(d){pend.set(d.id,true);setTimeout(()=>{closeDlg();draw()},400)},
-  wanote(){setTimeout(closeDlg,400)},
+  wanote(){setTimeout(closeDlg,400)},lang:d=>lang.set(d.l),
   sent:d=>mark(d.id,'wa'),unsent(d){pend.set(d.id,false);draw()},
   called(){const id=D.id;closeDlg();mark(id,'copy')},
   plus(d){$('#f-due').value=add(isDate(val('f-date'))?val('f-date'):today(),+d.n)},
   full(){const c=D.id?by(D.id):byName(val('f-who'));if(c){$('#f-sum').value=calc(c).bal;hints()}},
-  async copy(){const t=$('#f-text');try{await navigator.clipboard.writeText(t.value);toast('Скопировано')}catch{t.focus();t.select();toast('Текст выделен, скопируйте его')}},
-  async delop(d,b){const{id,op}=D,o=JSON.parse(JSON.stringify(by(id).ops[op]));if(await run(()=>ref(id).update({ops:{[op]:null}}),b)){closeDlg();toast('Запись удалена',()=>ref(id).update({ops:{[op]:o}}))}},
-  async delpromise(d,b){const id=D.id,p=by(id).promise;if(await run(()=>ref(id).update({promise:null}),b)){closeDlg();toast('Обещание удалено',()=>ref(id).update({promise:p}))}},
-  async delclient(d,b){const id=D.id,c=bare(by(id));if(await run(()=>ref(id).delete(),b)){closeDlg();location.hash='clients';toast('Клиент удалён вместе с операциями',()=>ref(id).set(c))}},
-  reset(){for(const k in ALLT){const x=LANGS[$('#tlang').value]+k;$('#s-'+x).value=DEF[x]}sDirty=true;toast('Исходные тексты вставлены. Нажмите «Сохранить настройку».')},
+  async copy(){const t=$('#f-text');try{await navigator.clipboard.writeText(t.value);toast(T('Скопировано'))}catch{t.focus();t.select();toast(T('Текст выделен, скопируйте его'))}},
+  async delop(d,b){const{id,op}=D,o=JSON.parse(JSON.stringify(by(id).ops[op]));if(await run(()=>ref(id).update({ops:{[op]:null}}),b)){closeDlg();toast(T('Запись удалена'),()=>ref(id).update({ops:{[op]:o}}))}},
+  async delpromise(d,b){const id=D.id,p=by(id).promise;if(await run(()=>ref(id).update({promise:null}),b)){closeDlg();toast(T('Обещание удалено'),()=>ref(id).update({promise:p}))}},
+  async delclient(d,b){const id=D.id,c=bare(by(id));if(await run(()=>ref(id).delete(),b)){closeDlg();location.hash='clients';toast(T('Клиент удалён вместе с операциями'),()=>ref(id).set(c))}},
+  reset(){for(const k in ALLT){const x=LANGS[$('#tlang').value]+k;$('#s-'+x).value=DEF[x]}sDirty=true;toast(T('Исходные тексты вставлены. Нажмите «Сохранить настройку».'))},
   'to-import'(){setTimeout(()=>$('#iform').scrollIntoView(),50)},
-  'csv-open':()=>csv('dolgi',[['Имя','Телефон','Сумма','Срок оплаты','За что'],...C.flatMap(c=>calc(c).open.map(o=>[c.name,c.phone,o.rem,dmy(o.due),o.w]))]),
-  'csv-all':()=>csv('operacii',[['Дата','Клиент','Телефон','Операция','Сумма','Срок оплаты','За что'],...C.flatMap(c=>calc(c).ops.map(o=>[o.d,c.name,c.phone,o.t==='d'?'долг':'оплата',o.a,o.t==='d'?dmy(o.due):'',o.w])).sort((a,b)=>a[0].localeCompare(b[0])).map(r=>[dmy(r[0]),...r.slice(1)])])
+  'csv-open':()=>csv('dolgi',[[T('Имя'),T('Телефон'),T('Сумма'),T('Срок оплаты'),T('За что')],...C.flatMap(c=>calc(c).open.map(o=>[c.name,c.phone,o.rem,dmy(o.due),o.w]))]),
+  'csv-all':()=>csv('operacii',[[T('Дата'),T('Клиент'),T('Телефон'),T('Операция'),T('Сумма'),T('Срок оплаты'),T('За что')],...C.flatMap(c=>calc(c).ops.map(o=>[o.d,c.name,c.phone,o.t==='d'?T('долг'):T('оплата'),o.a,o.t==='d'?dmy(o.due):'',o.w])).sort((a,b)=>a[0].localeCompare(b[0])).map(r=>[dmy(r[0]),...r.slice(1)])])
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)ACT[b.dataset.a]?.(b.dataset,b.tagName==='BUTTON'?b:null)});
 
 async function csv(name,rows){
-  if(rows.length<2){toast('Скачивать пока нечего');return}
+  if(rows.length<2){toast(T('Скачивать пока нечего'));return}
   const cell=v=>typeof v==='number'?String(v).replace('.',','):'"'+String(v??'').replace(/^(?=[=@])/,"'").replace(/"/g,'""')+'"';
-  try{await dl.save({filename:name+'-'+today()+'.csv',data:'\ufeff'+rows.map(r=>r.map(cell).join(';')).join('\r\n')});toast('Файл готов')}
-  catch(e){if(e?.code!=='declined')toast('Не удалось передать файл. Попробуйте ещё раз.')}
+  try{await dl.save({filename:name+'-'+today()+'.csv',data:'\ufeff'+rows.map(r=>r.map(cell).join(';')).join('\r\n')});toast(T('Файл готов'))}
+  catch(e){if(e?.code!=='declined')toast(T('Не удалось передать файл. Попробуйте ещё раз.'))}
 }
 
 /* ---------- перенос из Excel ---------- */
@@ -576,15 +583,15 @@ function cells(line){
 }
 function parseRows(t){
   const R=t.replace(/^\ufeff/,'').split(/\r?\n/).filter(l=>l.trim()).map(l=>Object.assign(cells(l),{raw:l}));
-  if(R[0]?.some(x=>/^(имя|клиент|фио|телефон|сумма|долг|срок( оплаты)?|name|phone|amount)$/i.test(x)))R.shift();
+  if(R[0]?.some(x=>/^(имя|клиент|фио|телефон|сумма|долг|срок( оплаты)?|аты|кардар|телефону|суммасы|карыз|(төлөө )?мөөнөтү|name|phone|amount)$/i.test(x)))R.shift();
   return R.map(x=>{const[name='',phone='',a='',due='',w='']=x,s=amount(a),d=due?parseDate(due):add(today(),S.term);
-    return{raw:x.raw,name:name.replace(/\s+/g,' '),phone,a:s,due:d,w,bad:!name?'нет имени':!(s>0)?'сумма не распознана':!d?'дата не распознана':''}});
+    return{raw:x.raw,name:name.replace(/\s+/g,' '),phone,a:s,due:d,w,bad:!name?T('нет имени'):!(s>0)?T('сумма не распознана'):!d?T('дата не распознана'):''}});
 }
 let imp=[];
 function preview(){
   imp=parseRows($('#i-text').value);const good=imp.filter(r=>!r.bad),bad=imp.length-good.length;
-  $('#i-go').disabled=!good.length;$('#i-go').textContent=good.length?'Перенести: '+good.length:'Перенести';
-  $('#i-prev').innerHTML=!imp.length?'':`<p>К переносу ${good.length} на ${esc(money(r2(good.reduce((s,r)=>s+r.a,0))))}${bad?`. <span class="red">С ошибкой ${bad}, они не перенесутся.</span>`:'.'}</p><div class="scroll"><table><thead><tr><th>Имя</th><th>Сумма</th><th>Срок</th><th>За что</th></tr></thead><tbody>${[...imp.filter(r=>r.bad),...good].slice(0,30).map(r=>`<tr><td>${esc(r.name)}${r.phone?`<br><span class="muted">${esc(r.phone)}</span>`:''}</td><td class="n">${r.a>0?esc(money(r.a)):'?'}</td><td>${r.bad?`<span class="red">${r.bad}</span>`:dmy(r.due)}</td><td>${esc(r.w)}</td></tr>`).join('')}</tbody></table></div>${imp.length>30?'<p class="small muted">Показаны первые 30 строк.</p>':''}`;
+  $('#i-go').disabled=!good.length;$('#i-go').textContent=good.length?T('Перенести: {0}',good.length):T('Перенести');
+  $('#i-prev').innerHTML=!imp.length?'':`<p>${esc(T('К переносу {0} на {1}',good.length,money(r2(good.reduce((s,r)=>s+r.a,0)))))}.${bad?` <span class="red">${T('С ошибкой {0}, они не перенесутся.',bad)}</span>`:''}</p><div class="scroll"><table><thead><tr><th>${T('Имя')}</th><th>${T('Сумма')}</th><th>${T('Срок')}</th><th>${T('За что')}</th></tr></thead><tbody>${[...imp.filter(r=>r.bad),...good].slice(0,30).map(r=>`<tr><td>${esc(r.name)}${r.phone?`<br><span class="muted">${esc(r.phone)}</span>`:''}</td><td class="n">${r.a>0?esc(money(r.a)):'?'}</td><td>${r.bad?`<span class="red">${r.bad}</span>`:dmy(r.due)}</td><td>${esc(r.w)}</td></tr>`).join('')}</tbody></table></div>${imp.length>30?`<p class="small muted">${T('Показаны первые 30 строк.')}</p>`:''}`;
 }
 $('#i-text').addEventListener('input',preview);
 $('#i-file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const b=await f.arrayBuffer();let t;
@@ -601,8 +608,8 @@ $('#iform').addEventListener('submit',e=>{
       const phone=rows.find(r=>r.phone)?.phone||'',nid=uid();
       const w=()=>c?ref(c.id).update({ops,...(c.phone||!phone?{}:{phone})}):ref(nid).set({name:rows[0].name,phone,note:'',created:now,promise:null,mute:false,limit:0,ops,rem:{}});
       for(let k=0;;k++){try{await w();break}catch(e){if(k>3||!['unavailable','resource_exhausted'].includes(e?.code))throw e;await new Promise(r=>setTimeout(r,1500*(k+1)))}}
-      rows.forEach(r=>left.delete(r));b.textContent=`Переношу: ${++n} из ${G.size}`}
-      const bad=imp.length-good.length;toast('Перенесено: '+good.length+(bad?'. Строки с ошибкой остались в поле: '+bad:''));if(!bad)location.hash='today'}
+      rows.forEach(r=>left.delete(r));b.textContent=T('Переношу: {0} из {1}',++n,G.size)}
+      const bad=imp.length-good.length;toast(T('Перенесено: {0}',good.length)+(bad?T('. Строки с ошибкой остались в поле: {0}',bad):''));if(!bad)location.hash='today'}
     finally{$('#i-text').value=imp.filter(r=>r.bad||left.has(r)).map(r=>r.raw).join('\n')}
   },b).then(preview);
 });
@@ -613,9 +620,9 @@ $('#sform').addEventListener('input',e=>{if(e.target.id==='tlang'){for(const g o
 $('#sform').addEventListener('submit',async e=>{
   e.preventDefault();const n={};
   for(const k in DEF)n[k]=$('#s-'+k).value.trim();
-  for(const k of NUMS){const v=parseInt(n[k],10);if(!(v>=(k==='repeat'?1:0)&&v<=365)){$('#s-'+k).focus();toast('Введите число дней');return}n[k]=v}
+  for(const k of NUMS){const v=parseInt(n[k],10);if(!(v>=(k==='repeat'?1:0)&&v<=365)){$('#s-'+k).focus();toast(T('Введите число дней'));return}n[k]=v}
   n.cc=n.cc.replace(/\D/g,'')||DEF.cc;n.cur=n.cur||DEF.cur;for(const l in LANGS)for(const k in ALLT){const x=LANGS[l]+k;n[x]=n[x]||DEF[x]}
-  if(await run(()=>db.doc('settings/main').set(n),e.submitter)){S=n;sDirty=false;fillS();draw();toast('Настройка сохранена')}
+  if(await run(()=>db.doc('settings/main').set(n),e.submitter)){S=n;sDirty=false;fillS();draw();toast(T('Настройка сохранена'))}
 });
 
 /* ---------- навигация ---------- */
@@ -627,11 +634,11 @@ function route(){
   if(loaded&&was!==v+cur)scrollTo(0,0);
   draw();
 }
-addEventListener('hashchange',route);
+addEventListener('hashchange',route);addEventListener('dk-lang',()=>{draw();preview()});
 for(const i of['find','filter','sort'])$('#'+i).addEventListener('input',()=>draw());
 let day=today();const tick=()=>{if(day!==today()){day=today();draw()}};
 document.addEventListener('visibilitychange',tick);setInterval(tick,60000);
-addEventListener('claude:export',e=>e.detail.setRows('#clist',C.map(c=>{const k=calc(c);return{'Клиент':c.name,'Телефон':c.phone||'','Долг':money(k.bal),'Состояние':why(k)}})));
+addEventListener('claude:export',e=>e.detail.setRows('#clist',C.map(c=>{const k=calc(c);return{[T('Клиент')]:c.name,[T('Телефон')]:c.phone||'',[T('Долг')]:money(k.bal),[T('Состояние')]:why(k)}})));
 
 /* ---------- запуск ---------- */
 function snapState(){
@@ -653,10 +660,10 @@ async function start(d){
   route();
   const st=$('#state'),say=t=>{st.textContent=t;st.hidden=!t};
   window.claude?.use?.('downloads').then(x=>{dl=x;$('#exp').hidden=!x},()=>{});
-  const slow=setTimeout(()=>say('Записи пока не загрузились. Закройте приложение и откройте снова.'),10000);
+  const slow=setTimeout(()=>say(T('Записи пока не загрузились. Закройте приложение и откройте снова.')),10000);
   try{db=await window.claude?.use?.('db')??null}catch{db=null}
-  if(!db){clearTimeout(slow);say('Память телефона недоступна. Закройте приложение и откройте снова.');return}
-  const dead=e=>{clearTimeout(slow);console.error(e);loaded=false;say('Память телефона недоступна. Закройте приложение и откройте снова.')};
+  if(!db){clearTimeout(slow);say(T('Память телефона недоступна. Закройте приложение и откройте снова.'));return}
+  const dead=e=>{clearTimeout(slow);console.error(e);loaded=false;say(T('Память телефона недоступна. Закройте приложение и откройте снова.'))};
   let gotC=false,gotS=false;
   const ready=()=>{if(gotC&&gotS&&!loaded){loaded=true;clearTimeout(slow);say('')}draw();putBack()};
   db.doc('settings/main').onSnapshot(s=>{
